@@ -331,7 +331,7 @@ int keyboard_poll_event(keyboard_event_t *event) {
             alt_pressed = pressed;
             key = KEYBOARD_KEY_ALT;
         } else {
-            key = translate_scancode(code);
+            key = (unsigned char)translate_scancode(code);
         }
     }
 
@@ -346,12 +346,13 @@ int keyboard_poll_event(keyboard_event_t *event) {
     return 1;
 }
 
-char keyboard_getchar(void) {
+int keyboard_getchar(void) {
     keyboard_event_t event;
 
     while (keyboard_poll_event(&event)) {
-        if (event.pressed && event.key > 0 && event.key < KEYBOARD_KEY_SHIFT) {
-            return (char)event.key;
+        if (event.pressed && event.key > 0 &&
+            event.key < KEYBOARD_KEY_SHIFT) {
+            return event.key;
         }
     }
     return 0;

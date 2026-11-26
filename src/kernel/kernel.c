@@ -109,7 +109,7 @@ void KernelEntryPoint(unsigned int magic, unsigned int mbi) {
         print("No recognized filesystem. Format this disk to FAT32? [y/N]", YELLOW, 0, cursor_y);
         scrl(&cursor_y);
 
-        char answer;
+        int answer;
         do {
             answer = keyboard_getchar();
         } while (answer != 'y' && answer != 'Y' && answer != 'n' && answer != 'N');

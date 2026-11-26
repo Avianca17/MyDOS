@@ -85,8 +85,15 @@ static int http_parse_url(const char *url, http_url_t *out) {
     out->port = 80;
     if (port_separator != 0) {
         actual_host_length = (uint32_t)(port_separator - host_start);
+        uint32_t port_length = (uint32_t)(host_end - port_separator - 1);
+        if (port_length == 0 || port_length > 5) {
+            return 0;
+        }
+        char port_text[6];
+        memcpy(port_text, port_separator + 1, port_length);
+        port_text[port_length] = '\0';
         uint32_t port = 0;
-        if (!http_parse_uint(port_separator + 1, &port) || port == 0 || port > 65535) {
+        if (!http_parse_uint(port_text, &port) || port == 0 || port > 65535) {
             return 0;
         }
         out->port = (uint16_t)port;
@@ -227,13 +234,13 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
     uint32_t server_ip;
     if (!net_parse_ipv4(parsed.host, &server_ip) &&
         !net_dns_resolve(parsed.host, &server_ip)) {
-        print("flint: could not resolve host", RED, 0, 42);
+        print("http: could not resolve host", RED, 0, 42);
         return 0;
     }
 
     tcp_socket_t socket;
     if (!tcp_connect(&socket, server_ip, parsed.port)) {
-        print("flint: connection failed", RED, 0, 42);
+        print("http: connection failed", RED, 0, 42);
         return 0;
     }
 
@@ -244,7 +251,7 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
     http_append(request, sizeof(request), &request_length, " HTTP/1.0\r\nHost: ");
     http_append(request, sizeof(request), &request_length, parsed.host);
     http_append(request, sizeof(request), &request_length,
-                "\r\nConnection: close\r\nUser-Agent: MyDOS-flint/1.0\r\n\r\n");
+                "\r\nConnection: close\r\nUser-Agent: MyDOS-http/1.0\r\n\r\n");
     request[request_length] = '\0';
     if (!tcp_send(&socket, (const uint8_t *)request, (uint32_t)strlen(request))) {
         tcp_close(&socket);
@@ -264,7 +271,7 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
                               HTTP_RECV_TIMEOUT_MS, &received);
         if (result < 0) {
             tcp_close(&socket);
-            print("flint: request timed out", RED, 0, 42);
+            print("http: request timed out", RED, 0, 42);
             return 0;
         }
         if (result == 0) {
@@ -300,7 +307,7 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
             return http_get_file_internal(redirect, path, depth + 1);
         }
         tcp_close(&socket);
-        print("flint: download failed", RED, 0, 42);
+        print("http: download failed", RED, 0, 42);
         return 0;
     }
 
@@ -308,7 +315,7 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
     if (http_header_value(header, "Transfer-Encoding:", transfer, sizeof(transfer)) &&
         http_prefix(transfer, "chunked")) {
         tcp_close(&socket);
-        print("flint: chunked responses are not supported", RED, 0, 42);
+        print("http: chunked responses are not supported", RED, 0, 42);
         return 0;
     }
 
@@ -321,7 +328,7 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
     FIL file;
     if (f_open(&file, path, FA_CREATE_ALWAYS | FA_WRITE) != FR_OK) {
         tcp_close(&socket);
-        print("flint: could not create file", RED, 0, 42);
+        print("http: could not create file", RED, 0, 42);
         return 0;
     }
 

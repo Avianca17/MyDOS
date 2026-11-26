@@ -345,7 +345,7 @@ void main_calc(void) {
     ui_calc();
     input[0] = '\0';
     for (;;) {
-        char key = keyboard_getchar();
+        int key = keyboard_getchar();
         if (key == 0) continue;
         if (key == KEY_F1) {
             clear_screen();

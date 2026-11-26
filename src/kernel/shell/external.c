@@ -113,7 +113,8 @@ int shell_run_external(const char *name, char *args, int *cursor_y) {
     }
 
     int exit_code = 0;
-    if (!elf_run(path, cmd_get_mbi(), argument_count, argv, &exit_code)) {
+    if (!elf_run(path, cmd_get_mbi(), argument_count, argv, cursor_y,
+                 &exit_code)) {
         external_line("shell: could not load ", RED, cursor_y);
         print(path, WHITE, 22, *cursor_y - 1);
         return 1;

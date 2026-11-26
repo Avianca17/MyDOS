@@ -1,6 +1,6 @@
 #include <mydos.h>
-#include "../fs/fatfs/source/ff.h"
-#include "../fs/fatfs/source/diskio.h"
+#include <ff.h>
+#include <diskio.h>
 
 static FATFS fs[FF_VOLUMES];
 static BYTE format_work[FF_MAX_SS * 4];
@@ -12,18 +12,22 @@ PARTITION VolToPart[FF_VOLUMES];
 
 FRESULT mkfat32(void) { return fs_format(); }
 
-FRESULT fs_init(void) {
-    FRESULT first_error = FR_NO_FILESYSTEM;
-    int mounted_volume = -1;
-    int first_ready_volume = -1;
-    TCHAR path[3];
-
+void fs_configure_volume_mapping(void) {
 #if FF_MULTI_PARTITION
     for (BYTE volume = 0; volume < FF_VOLUMES; volume++) {
         VolToPart[volume].pd = volume;
         VolToPart[volume].pt = 0;
     }
 #endif
+}
+
+FRESULT fs_init(void) {
+    FRESULT first_error = FR_NO_FILESYSTEM;
+    int mounted_volume = -1;
+    int first_ready_volume = -1;
+    TCHAR path[3];
+
+    fs_configure_volume_mapping();
 
     for (BYTE volume = 0; volume < FF_VOLUMES; volume++) {
         if (disk_initialize(volume) != 0) {
@@ -366,20 +370,15 @@ FRESULT list_files(const TCHAR *path, int *cursor_y) {
     FILINFO file_info;
     FRESULT res = f_opendir(&directory, path);
 
-    if (res != FR_OK) {
-        return res;
-    }
+    if (res != FR_OK) {return res;}
 
     for (;;) {
         res = f_readdir(&directory, &file_info);
-        if (res != FR_OK || file_info.fname[0] == '\0') {
-            break;
-        }
+        if (res != FR_OK || file_info.fname[0] == '\0') {break;}
 
-        print(file_info.fname,
-              (file_info.fattrib & AM_DIR) != 0 ? GREEN : WHITE,
-              0,
-              *cursor_y);
+        print(file_info.fname, 
+            (file_info.fattrib & AM_DIR) != 0 ? GREEN : WHITE, 
+            0,*cursor_y);
         scrl(cursor_y);
     }
 

@@ -253,8 +253,7 @@ static FRESULT make_path_directories(const char *path, int include_last) {
     return FR_OK;
 }
 
-static FRESULT tar_copy_file(const uint8_t *data, uint32_t size,
-                             const char *path) {
+static FRESULT tar_copy_file(const uint8_t *data, uint32_t size, const char *path) {
     FRESULT result = make_path_directories(path, 0);
     if (result != FR_OK) {
         return result;
@@ -557,6 +556,7 @@ static void run_installer_command(char *line, const uint8_t *payload, uint32_t p
 }
 
 void installer_main(const uint8_t *payload, uint32_t payload_size) {
+    fs_configure_volume_mapping();
     clear_screen();
     print_logo();
 
@@ -583,7 +583,7 @@ void installer_main(const uint8_t *payload, uint32_t payload_size) {
     move_cursor(cursor_x, cursor_y);
 
     for (;;) {
-        char key = keyboard_getchar();
+        int key = keyboard_getchar();
         if (key == 0) {
             continue;
         }

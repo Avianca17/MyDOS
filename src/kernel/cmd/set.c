@@ -32,7 +32,7 @@ void cmd_set(char *args, int *cursor_y) {
             scrl(cursor_y);
         } else {
             print("set: unknown variable ", RED, 0, *cursor_y);
-            print(args, WHITE, 21, *cursor_y);
+            print(args, WHITE, 22, *cursor_y);
             scrl(cursor_y);
         }
         return;
@@ -48,7 +48,7 @@ void cmd_set(char *args, int *cursor_y) {
         scrl(cursor_y);
     } else {
         print("set: unknown variable ", RED, 0, *cursor_y);
-        print(args, WHITE, 21, *cursor_y);
+        print(args, WHITE, 22, *cursor_y);
         scrl(cursor_y);
     }
 }

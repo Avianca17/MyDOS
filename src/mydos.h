@@ -2,6 +2,7 @@
 #define MYDOS_H
 
 #include <stdint.h>
+#include "lib/malloc.h"
 #include "fs/fatfs/source/ff.h"
 
 #define VGA_ADDRESS 0xB8000
@@ -62,6 +63,7 @@ void pc_speaker_beep(void);
 void fpu_init(void);
 
 FRESULT fs_init(void);
+void fs_configure_volume_mapping(void);
 FRESULT fs_format(void);
 FRESULT fs_format_volume(BYTE volume);
 FRESULT fs_format_volume_type(BYTE volume, int fat_version);
@@ -147,7 +149,7 @@ void idt_set_gate(unsigned char num, unsigned int base, unsigned short sel,
 void isr_handler(registers_t *regs);
 
 unsigned char io_inb(unsigned short port);
-char keyboard_getchar(void);
+int keyboard_getchar(void);
 int keyboard_load_layout(const char *layout_name);
 const char *keyboard_get_layout_name(void);
 
@@ -225,35 +227,35 @@ int keyboard_poll_event(keyboard_event_t *event);
 #define BOX_S_TBOT BOX_SINGLE_UP_HORIZONTAL
 #define BOX_S_CROSS BOX_SINGLE_CROSS
 
-#define KEY_F1 BOX_DOUBLE_HORIZONTAL
-#define KEY_F2 BOX_DOUBLE_VERTICAL
-#define KEY_F3 BOX_DOUBLE_DOWN_RIGHT
-#define KEY_F4 BOX_DOUBLE_DOWN_LEFT
-#define KEY_F5 BOX_DOUBLE_UP_RIGHT
-#define KEY_F6 BOX_DOUBLE_UP_LEFT
-#define KEY_F7 BOX_DOUBLE_VERTICAL_RIGHT
-#define KEY_F8 BOX_DOUBLE_VERTICAL_LEFT
-#define KEY_F9 BOX_DOUBLE_DOWN_HORIZONTAL
-#define KEY_F10 BOX_DOUBLE_UP_HORIZONTAL
-#define KEY_F11 BOX_DOUBLE_CROSS
-#define KEY_F12 ((char)0x80)
-#define KEY_ARROW_UP ((char)0xF0)
-#define KEY_ARROW_DOWN ((char)0xF1)
-#define KEY_ARROW_LEFT ((char)0xF2)
-#define KEY_ARROW_RIGHT ((char)0xF3)
+#define KEY_F1 0xCD
+#define KEY_F2 0xBA
+#define KEY_F3 0xC9
+#define KEY_F4 0xBB
+#define KEY_F5 0xC8
+#define KEY_F6 0xBC
+#define KEY_F7 0xCC
+#define KEY_F8 0xB9
+#define KEY_F9 0xCB
+#define KEY_F10 0xCA
+#define KEY_F11 0xCE
+#define KEY_F12 0x80
+#define KEY_ARROW_UP 0xF0
+#define KEY_ARROW_DOWN 0xF1
+#define KEY_ARROW_LEFT 0xF2
+#define KEY_ARROW_RIGHT 0xF3
 
-#define KEY_SHIFT_F1 BOX_SINGLE_HORIZONTAL
-#define KEY_SHIFT_F2 BOX_SINGLE_VERTICAL
-#define KEY_SHIFT_F3 BOX_SINGLE_DOWN_RIGHT
-#define KEY_SHIFT_F4 BOX_SINGLE_DOWN_LEFT
-#define KEY_SHIFT_F5 BOX_SINGLE_UP_RIGHT
-#define KEY_SHIFT_F6 BOX_SINGLE_UP_LEFT
-#define KEY_SHIFT_F7 BOX_SINGLE_VERTICAL_RIGHT
-#define KEY_SHIFT_F8 BOX_SINGLE_VERTICAL_LEFT
-#define KEY_SHIFT_F9 BOX_SINGLE_DOWN_HORIZONTAL
-#define KEY_SHIFT_F10 BOX_SINGLE_UP_HORIZONTAL
-#define KEY_SHIFT_F11 BOX_SINGLE_CROSS
-#define KEY_SHIFT_F12 ((char)0x80)
+#define KEY_SHIFT_F1 0xC4
+#define KEY_SHIFT_F2 0xB3
+#define KEY_SHIFT_F3 0xDA
+#define KEY_SHIFT_F4 0xBF
+#define KEY_SHIFT_F5 0xC0
+#define KEY_SHIFT_F6 0xD9
+#define KEY_SHIFT_F7 0xC3
+#define KEY_SHIFT_F8 0xB4
+#define KEY_SHIFT_F9 0xC2
+#define KEY_SHIFT_F10 0xC1
+#define KEY_SHIFT_F11 0xC5
+#define KEY_SHIFT_F12 0x80
 
 int ahci_init(void);
 unsigned int ahci_disk_count(void);

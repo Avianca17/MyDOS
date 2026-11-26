@@ -15,7 +15,6 @@
 #include "doom_port.h"
 
 #define PORT_MAX_FILES 12
-#define PORT_MALLOC_SIZE (8u * 1024u * 1024u)
 #define PIT_CHANNEL2_PORT 0x42
 #define PIT_COMMAND_PORT 0x43
 #define PIT_SPEAKER_PORT 0x61
@@ -31,14 +30,6 @@ static FILE port_stderr_file;
 FILE *stdin = &port_stdin_file;
 FILE *stdout = &port_stdout_file;
 FILE *stderr = &port_stderr_file;
-
-typedef struct {
-    size_t size;
-    size_t reserved;
-} malloc_header_t;
-
-static unsigned char malloc_arena[PORT_MALLOC_SIZE] __attribute__((aligned(16)));
-static size_t malloc_used;
 
 typedef struct {
     FIL file;
@@ -718,68 +709,6 @@ char *getenv(const char *name) {
         return current_directory;
     }
     return 0;
-}
-
-void *malloc(size_t size) {
-    if (size == 0) {
-        size = 1;
-    }
-    size = (size + 7u) & ~7u;
-
-    size_t total = sizeof(malloc_header_t) + size;
-    if (malloc_used + total > sizeof(malloc_arena)) {
-        return 0;
-    }
-
-    malloc_header_t *header = (malloc_header_t *)(malloc_arena + malloc_used);
-    header->size = size;
-    malloc_used += total;
-    return header + 1;
-}
-
-void free(void *pointer) {
-    (void)pointer;
-}
-
-void *calloc(size_t count, size_t size) {
-    size_t total = count * size;
-    void *result = malloc(total);
-    if (result != 0) {
-        memset(result, 0, total);
-    }
-    return result;
-}
-
-void *realloc(void *pointer, size_t size) {
-    if (pointer == 0) {
-        return malloc(size);
-    }
-    if (size == 0) {
-        free(pointer);
-        return 0;
-    }
-
-    malloc_header_t *header = ((malloc_header_t *)pointer) - 1;
-    unsigned char *end = (unsigned char *)pointer + header->size;
-    size_t rounded = (size + 7u) & ~7u;
-
-    if (end == malloc_arena + malloc_used) {
-        size_t used = (size_t)((unsigned char *)header - malloc_arena);
-        if (used + sizeof(malloc_header_t) + rounded > sizeof(malloc_arena)) {
-            return 0;
-        }
-        header->size = rounded;
-        malloc_used = used + sizeof(malloc_header_t) + rounded;
-        return pointer;
-    }
-
-    void *replacement = malloc(size);
-    if (replacement == 0) {
-        return 0;
-    }
-    size_t copy = header->size < size ? header->size : size;
-    memcpy(replacement, pointer, copy);
-    return replacement;
 }
 
 void exit(int status) {

@@ -43,7 +43,7 @@ LINKER_SCRIPT := linker.ld
 USER_DIR := src/programs/user
 USER_LD := user.ld
 USER_CFLAGS := -m32 -ffreestanding -fno-pie -fno-stack-protector -Wall -Wextra -mno-sse -mno-sse2 -mfpmath=387
-USER_BINARIES := $(BUILD_DIR)/bin/hello.elf
+USER_BINARIES := $(BUILD_DIR)/bin/hello.elf $(BUILD_DIR)/bin/matrix.elf $(BUILD_DIR)/bin/quiz.elf $(BUILD_DIR)/bin/visnux.elf $(BUILD_DIR)/bin/dosclock.elf $(BUILD_DIR)/bin/dadjokes.elf
 
 C_OBJECTS := $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(C_SOURCES))
 ASM_OBJECTS := $(patsubst src/%.asm,$(BUILD_DIR)/%.o,$(ASM_SOURCES))
@@ -144,7 +144,9 @@ doom-disk: user-binaries
 	mformat -i "$(DOOM_DISK)" -t 2048 -h 4 -n 32 -v MYDOS ::; \
 	mmd -i "$(DOOM_DISK)" ::/BIN; \
 	mcopy -i "$(DOOM_DISK)" "$(DOOM_WAD)" ::/; \
-	mcopy -i "$(DOOM_DISK)" $(BUILD_DIR)/bin/hello.elf ::/BIN/HELLO.ELF
+	mcopy -i "$(DOOM_DISK)" $(BUILD_DIR)/bin/hello.elf ::/BIN/HELLO.ELF; \
+	mcopy -i "$(DOOM_DISK)" $(BUILD_DIR)/bin/matrix.elf ::/BIN/MATRIX.ELF; \
+	mcopy -i "$(DOOM_DISK)" $(BUILD_DIR)/bin/clock.elf ::/BIN/CLOCK.ELF
 
 run: $(ISO_IMAGE)
 	$(QEMU) -cdrom $(ISO_IMAGE) $(QEMU_BOOT_ARGS) $(QEMU_AUDIO_ARGS) $(QEMU_STORAGE_ARGS) $(QEMU_NET_ARGS)

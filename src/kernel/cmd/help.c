@@ -27,18 +27,21 @@ void cmd_help(char *args, int *cursor_y) {
         help_row("| Want to know what a command does? Just type help <cmd>!                  |", WHITE, cursor_y);
         help_row("| [ SHELL ]                                                                |", YELLOW, cursor_y);
         help_row("|   help            clear           echo           change-theme            |", LIGHT_GREY, cursor_y);
-        help_row("|   loadkeys        date            uptime          fetch                  |", LIGHT_GREY, cursor_y);
-        help_row("|   shlogo          beep            larry           set                    |", LIGHT_GREY, cursor_y);
+        help_row("|   loadkeys        date            uptime         fetch                   |", LIGHT_GREY, cursor_y);
+        help_row("|   shlogo          beep            larry          set                     |", LIGHT_GREY, cursor_y);
+        help_row("| [ PACKAGES ]                                                             |", MAGENTA, cursor_y);
+        help_row("|  flint                                                                   |", LIGHT_GREY, cursor_y);
         help_row("| [ NETWORK ]                                                              |", LIGHT_CYAN, cursor_y);
-        help_row("|   dhcp            ping            flint                                  |", LIGHT_GREY, cursor_y);
+        help_row("|   dhcp            ping                                                   |", LIGHT_GREY, cursor_y);
         help_row("| [ POWER ]                                                                |", LIGHT_CYAN, cursor_y);
         help_row("|   rbt             shtdwn          kp                                     |", LIGHT_GREY, cursor_y);
         help_row("| [ FILESYSTEM ]                                                           |", LIGHT_GREEN, cursor_y);
         help_row("|   mkdir           mkfile          ls             lsdrv                   |", LIGHT_GREY, cursor_y);
         help_row("|   rm              cd              pwd            mkfat                   |", LIGHT_GREY, cursor_y);
-        help_row("|   read            cp              mv              mk-mbr-part            |", LIGHT_GREY, cursor_y);
+        help_row("|   read            cp              mv             mk-mbr-part             |", LIGHT_GREY, cursor_y);
+        help_row("|   tree                                                                   |", LIGHT_GREY, cursor_y);
         help_row("| [ PROGRAMS ]                                                             |", RED, cursor_y);
-        help_row("|   myeditor        calc             doom                                  |", LIGHT_GREY, cursor_y);
+        help_row("|   myeditor        calc            doom                                   |", LIGHT_GREY, cursor_y);
         help_row("+--------------------------------------------------------------------------+", BLUE, cursor_y);
 
     } else if (strcmp(args, "date") == 0) {
@@ -155,21 +158,30 @@ void cmd_help(char *args, int *cursor_y) {
         scrl(cursor_y);
         print("Example: ping 10.0.2.2", LIGHT_GREY, 0, *cursor_y);
 
+    } else if (strcmp(args, "mpm") == 0) {
+        print("Usage: mpm <update|add <pkgname>|help>", WHITE, 0, *cursor_y);
+        scrl(cursor_y);
+        print("Downloads a package index and installs GPKG packages over plain HTTP.",
+              LIGHT_GREY, 0, *cursor_y);
+        scrl(cursor_y);
+        print("Run 'mpm help' for command details.", LIGHT_GREY, 0, *cursor_y);
+
+    } else if (strcmp(args, "flint") == 0) {
+        print("Usage: flint <sync|search|info|install|uninstall|fetch|source>",
+              WHITE, 0, *cursor_y);
+        scrl(cursor_y);
+        print("Package manager for your plain-HTTP GPKG repository.",
+              LIGHT_GREY, 0, *cursor_y);
+        scrl(cursor_y);
+        print("Run 'flint sync' before searching, installing, or uninstalling.",
+              LIGHT_GREY, 0, *cursor_y);
+        scrl(cursor_y);
+        print("Run 'flint help' for command details.", LIGHT_GREY, 0, *cursor_y);
+
     } else if (strcmp(args, "fetch") == 0) {
         print("Usage: fetch", WHITE, 0, *cursor_y);
         scrl(cursor_y);
         print("Basically fastfetch on Linux/Windows/macOS/BSD, but for MyDOS.", LIGHT_GREY, 0, *cursor_y);
-
-    } else if (strcmp(args, "flint") == 0) {
-        print("Usage: flint <command> [arguments]", WHITE, 0, *cursor_y);
-        scrl(cursor_y);
-        print("Package manager for Gentoo x86 binpackages over plain HTTP.", LIGHT_GREY, 0, *cursor_y);
-        scrl(cursor_y);
-        print("Commands: sync, search <term>, info <atom>, install <atom>, fetch, source.",
-              LIGHT_GREY, 0, *cursor_y);
-        scrl(cursor_y);
-        print("Run 'flint sync' before searching; install downloads .gpkg.tar files only.",
-              YELLOW, 0, *cursor_y);
 
     } else if (strcmp(args, "mkfile") == 0) {
         print("Usage: mkfile [FILENAME.EXTENSION]", WHITE, 0, *cursor_y);
@@ -192,6 +204,11 @@ void cmd_help(char *args, int *cursor_y) {
         print("Usage: ls [PATH]", WHITE, 0, *cursor_y);
         scrl(cursor_y);
         print("Lists files in the current directory or a specific path.", LIGHT_GREY, 0, *cursor_y);
+
+    } else if (strcmp(args, "tree") == 0) {
+        print("Usage: tree [PATH]", WHITE, 0, *cursor_y);
+        scrl(cursor_y);
+        print("Displays the directory structure below the current directory or a specific path.", LIGHT_GREY, 0, *cursor_y);
 
     } else if (strcmp(args, "lsdrv") == 0) {
         print("Usage: lsdrv", WHITE, 0, *cursor_y);

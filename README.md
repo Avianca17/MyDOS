@@ -1,6 +1,6 @@
-# MyDOS
+# Welcome to MyDOS
 
-MyDOS is my own 32-bit x86 hobby OS inspired by FreeDOS and the Linux kernel written in C and
+MyDOS is my own x86_64 hobby OS inspired by FreeDOS, MS-DOS and the Linux kernel written in C and
 assembly. It boots through Limine using the Multiboot 1 protocol. The ISO
 supports both Legacy BIOS and UEFI! It runs great on QEMU, VirtualBox, VMware and 86Box.
 I have not tested it on real hardware yet, so I doubt it boots :/ 
@@ -15,12 +15,12 @@ Prebuilt ISO releases are available on the
 ## Features
 
 - Custom kernel 
-- VGA text console and Multiboot framebuffer console, with a Spleen bitmap font 
+- VGA text console and Multiboot framebuffer console with a Spleen bitmap font 
 - Keyboard-only shell with US, German, and French layouts
 - FatFs filesystem support, with FAT32 formatting as the main option but theres FAT12/FAT16 too.
 - ATA/IDE and AHCI SATA disk access
 - DHCP, ICMP ping, DNS, TCP, and plain HTTP over Intel e1000 and Realtek RTL8139/8129 Ethernet controllers
-- `flint` package manager for Gentoo x86 binpackage metadata and downloads
+- A package manager, Flint
 - PATH-based execution for static ELF32 user binaries
 - Built-in text editor and calculator
 - Playable id-Software DOOM port (WAD file required)
@@ -46,22 +46,27 @@ Shell:
 - `clear [-dl|--draw-logo]`
 - `echo [-c <color>|--color <color>] <text>`
 - `set [PS1[=prompt]|PATH[=dirs]]` (customize the prompt and user binary search path)
+- `tree [PATH]`
 - `change-theme <default|matrix|ocean|sunset>`
 - `loadkeys <us|de|fr|status>` (the main layout is German because thats my layout!)
 - `dhcp [renew|status]`, `ping <ipv4-address> [count]`
-- `flint <sync|search|info|install|fetch|source>`
+- `flint sync`, `flint search <term>`, `flint info <name>`,
+  `flint install|uninstall <name>`
 - `date [-t|--time] [-d|--date] [-12|--12h]`
 - `uptime [-p|--pretty] [-s|--seconds]`
 - `fetch`, `shlogo`, `larry`, `beep`
 
 Networking:
-- `dhcp`
+- `dhcp`, `ping`
+
+Flint downloads its package index from http://10.0.2.2:8000/packages.txt by default for QEMU user networking. Each nonempty line contains a package name, version, and full plain-HTTP archive URL, separated by spaces or tabs. Run flint sync, then flint search <name>, flint info <name>, or flint install <name>. flint uninstall <name> removes the package-named executable from bin/ and its cached archive from flint/packages/. Uninstall is intended for packages made by the publisher script below.
+
 
 Files and disks:
 
 - `ls [path]`, `cd <path>`, `pwd`, `read <filename>`
 - `mkfile <filename>`, `mkdir <dirname>`, `rm [-r|--recursive] <path>`
-- `cp <source> <destination>`, `mv <source> <destination>`
+- `cp [-r|--recursive] <source> <destination>`, `mv <source> <destination>`
 - `lsdrv`
 - `mkfat -f <12|16|32> <drive>:/`
 - `myeditor`, `calc`, `doom [options] [wad]`
@@ -70,27 +75,6 @@ System:
 
 - `rbt` reboots; `shtdwn` shuts down the VM (Only QEMU for now)
 - `kp` deliberately triggers a kernel panic for testing
-
-## Flint and user binaries
-
-`flint` downloads Gentoo x86 binpackage metadata over plain HTTP from
-`distfiles.gentoo.org`. Run this before searching or installing:
-
-```text
-flint sync
-flint search nano
-flint info app-editors/nano-8.6-r1
-flint install app-editors/nano-8.6-r1
-```
-
-The index is cached at `0:/FLINT/PACKAGES.TXT`, and downloaded packages are
-stored under `0:/FLINT/PACKAGES/`. MyDOS can download Gentoo `.gpkg.tar` files
-but cannot unpack or merge them yet. HTTPS is not supported.
-
-The shell also searches `PATH` (default `.:/BIN:/USR/BIN`) for static ELF32
-binaries. `make doom-disk` copies the sample `hello.elf` to `0:/BIN/HELLO.ELF`;
-run it with `hello` or `HELLO.ELF`. User binaries are loaded in ring 0 without
-process isolation and receive a small API table as the third `main` argument.
 
 ## Source layout
 
@@ -191,17 +175,8 @@ image lives in the project root so `make clean` does not delete it. Override
 with `DOOM_WAD=...`, `DOOM_DISK=...`, or `QEMU_STORAGE_ARGS=...`.
 
 DOOM needs a framebuffer, so boot `build/MyDOS.iso` through Limine rather than
-using direct `-kernel` boot. F10 opens the quit menu; F12 or Ctrl+Q returns to
+using direct `-kernel` boot. F10 opens the quit menu, F12 or Ctrl+Q returns to
 the shell immediately.
-
-## Roadmap
-
-- Save DOOM settings and configuration back to the FAT disk
-- Add sound and mouse support
-- Unpack and merge Gentoo `.gpkg.tar` packages in MyDOS
-- Add process isolation for user ELF binaries
-- Test on real hardware and improve hardware detection
-- Add automated CI builds and ISO release artifacts
 
 ## Clean up the build files
 

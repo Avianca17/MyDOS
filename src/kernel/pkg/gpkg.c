@@ -219,7 +219,7 @@ static int gpkg_map_path(const char *source, char *destination,
             if (prefix_length + 4u + strlen(source + prefix_length) >= capacity) {
                 return 0;
             }
-            memcpy(destination, "BIN/", 4);
+            memcpy(destination, "bin/", 4);
             memcpy(destination + 4, source + prefix_length,
                    strlen(source + prefix_length) + 1);
             return 1;
@@ -232,7 +232,7 @@ static int gpkg_map_path(const char *source, char *destination,
             if (prefix_length + 9u + strlen(source + prefix_length) >= capacity) {
                 return 0;
             }
-            memcpy(destination, "USR/LIB/", 8);
+            memcpy(destination, "usr/lib/", 8);
             memcpy(destination + 8, source + prefix_length,
                    strlen(source + prefix_length) + 1);
             return 1;
@@ -243,7 +243,7 @@ static int gpkg_map_path(const char *source, char *destination,
         if (10u + 11u + strlen(source + 10) >= capacity) {
             return 0;
         }
-        memcpy(destination, "USR/SHARE/", 10);
+        memcpy(destination, "usr/share/", 10);
         memcpy(destination + 10, source + 10, strlen(source + 10) + 1);
         return 1;
     }
@@ -251,7 +251,7 @@ static int gpkg_map_path(const char *source, char *destination,
         if (4u + 4u + strlen(source + 4) >= capacity) {
             return 0;
         }
-        memcpy(destination, "USR/", 4);
+        memcpy(destination, "usr/", 4);
         memcpy(destination + 4, source + 4, strlen(source + 4) + 1);
         return 1;
     }
@@ -259,7 +259,7 @@ static int gpkg_map_path(const char *source, char *destination,
         if (4u + 4u + strlen(source + 4) >= capacity) {
             return 0;
         }
-        memcpy(destination, "ETC/", 4);
+        memcpy(destination, "etc/", 4);
         memcpy(destination + 4, source + 4, strlen(source + 4) + 1);
         return 1;
     }

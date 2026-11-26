@@ -22,6 +22,7 @@ void cmd_rm(char *args, int *cursor_y) {
         } else if (rm_recursive(path) != FR_OK) {
             print("rm: Could not remove directory.", RED, 0, *cursor_y);
         }
+        scrl(cursor_y);
     } else if (f_stat(args, &fno) != FR_OK) {
         print("rm: File not found.", RED, 0, *cursor_y);
     } else if (fno.fattrib & AM_DIR) {

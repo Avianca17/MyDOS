@@ -40,6 +40,7 @@ static const cmd_entry_t commands[] = {
     {"set", cmd_set},
     {"shlogo", cmd_shlogo},
     {"shtdwn", cmd_shtdwn},
+    {"tree", cmd_tree},
     {"uptime", cmd_uptime},
 };
 

@@ -1,7 +1,7 @@
 #include <mydos.h>
 #include "prompt.h"
 
-static char ps1[SHELL_PROMPT_MAX] = "\\h:[\\u]\\$ ";
+static char ps1[SHELL_PROMPT_MAX] = "\\h:[\\u]:\\w\\$ ";
 
 static void prompt_putc(char character, unsigned char color, int cursor_y,
                         int *cursor_x) {
@@ -14,8 +14,7 @@ static void prompt_putc(char character, unsigned char color, int cursor_y,
     (*cursor_x)++;
 }
 
-static void prompt_puts(const char *text, unsigned char color, int cursor_y,
-                        int *cursor_x) {
+static void prompt_puts(const char *text, unsigned char color, int cursor_y, int *cursor_x) {
     while (*text != '\0') {
         prompt_putc(*text++, color, cursor_y, cursor_x);
     }
@@ -32,9 +31,7 @@ static const char *cwd_basename(const char *path) {
     return base;
 }
 
-void shell_prompt_reset(void) {
-    shell_set_ps1("\\h:[\\u]\\$ ");
-}
+void shell_prompt_reset(void) { shell_set_ps1("\\h:[\\u]:\\w\\$ "); }
 
 void shell_set_ps1(const char *value) {
     int index = 0;

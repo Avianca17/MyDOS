@@ -26,7 +26,6 @@ void cmd_ping(char *args, int *cursor_y);
 void cmd_echo(char *args, int *cursor_y);
 void cmd_set(char *args, int *cursor_y);
 void cmd_fetch(char *args, int *cursor_y);
-void cmd_flint(char *args, int *cursor_y);
 void cmd_date(char *args, int *cursor_y);
 void cmd_doom(char *args, int *cursor_y);
 void cmd_uptime(char *args, int *cursor_y);
@@ -38,6 +37,7 @@ void cmd_mv(char *args, int *cursor_y);
 void cmd_rm(char *args, int *cursor_y);
 void cmd_mkdir(char *args, int *cursor_y);
 void cmd_ls(char *args, int *cursor_y);
+void cmd_tree(char *args, int *cursor_y);
 void cmd_lsdrv(char *args, int *cursor_y);
 void cmd_mkfat(char *args, int *cursor_y);
 void cmd_cd(char *args, int *cursor_y);
@@ -50,5 +50,7 @@ void cmd_mk_mbr_part(char *args, int *cursor_y);
 void cmd_shtdwn(char *args, int *cursor_y);
 void cmd_kp(char *args, int *cursor_y);
 void cmd_rbt(char *args, int *cursor_y);
+void cmd_mpm(char *args, int *cursor_y);
+void cmd_flint(char *args, int *cursor_y);
 
 #endif

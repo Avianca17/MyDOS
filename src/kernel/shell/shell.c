@@ -23,7 +23,7 @@ void shell_run(unsigned int mbi, int cursor_y) {
     print("If you found a bug or have a suggestion, message me on Discord! aviancaflight17", WHITE, 0, 8);
 
     while (1) {
-        char c = keyboard_getchar();
+        int c = keyboard_getchar();
 
         if (c == 0)
             continue;

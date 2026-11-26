@@ -61,7 +61,7 @@ static int read_filename(char *filename, const char *prompt) {
     move_cursor(EDITOR_STATUS_X + prompt_length, EDITOR_STATUS_Y);
 
     while (1) {
-        char key = keyboard_getchar();
+        int key = keyboard_getchar();
         if (key == 0) continue;
 
         if (key == 0x1B) {
@@ -94,7 +94,7 @@ static int read_filename(char *filename, const char *prompt) {
 static int confirm_overwrite(void) {
     show_status("File exists. Overwrite? (y/n)", YELLOW);
     while (1) {
-        char key = keyboard_getchar();
+        int key = keyboard_getchar();
         if (key == 0) continue;
         if (key == 'y' || key == 'Y') return 1;
         if (key == 'n' || key == 'N' || key == 0x1B) return 0;
@@ -104,7 +104,7 @@ static int confirm_overwrite(void) {
 static int confirm_discard_changes(void) {
     show_status("Discard unsaved changes? (y/n)", YELLOW);
     while (1) {
-        char key = keyboard_getchar();
+        int key = keyboard_getchar();
         if (key == 0) continue;
         if (key == 'y' || key == 'Y') return 1;
         if (key == 'n' || key == 'N' || key == 0x1B) return 0;
@@ -486,7 +486,7 @@ void myeditor(void) {
     draw_document();
 
     while (1) {
-        char key = keyboard_getchar();
+        int key = keyboard_getchar();
 
         if (key == KEY_F3) break;
         if (key == 0) continue;

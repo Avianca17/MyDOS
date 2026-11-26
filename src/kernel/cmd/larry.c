@@ -15,7 +15,7 @@ static const larry_message_t larry_messages[] = {
         " <      - Gigsteak15          >"
     }, 2},
     {{" < Gentoo is when opsec btw >", 0, 0}, 1},
-    {{" < doas emerge --ask kernel/mydos >", 0, 0}, 1},
+    {{" < doas emerge --ask --verbose kernel/mydos >", 0, 0}, 1},
     {{" < tree  - v1sta_ >", 0, 0}, 1},
     {{" < gentoo is a gentoo  - gentoo cunt >", 0, 0}, 1},
     {{
@@ -57,6 +57,8 @@ static const larry_message_t larry_messages[] = {
         " < its for my kernel >",
         " <    - mayainit     >"
     }, 2},
+    {{" < doas emerge --ask --verbose --update --deep --newuse @world >", 0, 0}, 1},
+    {{" < Thanks a lot for contributing, homu-sys! :) >", 0, 0}, 1}
 };
 
 void cmd_larry(char *args, int *cursor_y) {
