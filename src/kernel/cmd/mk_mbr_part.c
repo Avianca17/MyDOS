@@ -59,8 +59,7 @@ void cmd_mk_mbr_part(char *args, int *cursor_y) {
     if (path == 0 ||
         cmd_next_token(&arguments) != 0 ||
         !cmd_parse_drive_root(path, &volume)) {
-        print("Usage: mk-mbr-part <drive>:/", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("Usage: mk-mbr-part <drive>:/", RED, 0, cursor_y);
         return;
     }
 
@@ -87,8 +86,7 @@ void cmd_mk_mbr_part(char *args, int *cursor_y) {
     };
     result = f_mkfs(volume_path, &options, work, sizeof work);
     if (result == FR_OK) {
-        print("mk-mbr-part: MBR and FAT32 setup complete.", GREEN, 0, *cursor_y);
-        scrl(cursor_y);
+        println("mk-mbr-part: MBR and FAT32 setup complete.", WHITE, 0, cursor_y);
     } else {
         print_format_error(result, cursor_y);
     }

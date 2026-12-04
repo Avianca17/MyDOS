@@ -600,6 +600,14 @@ void print(const char* msg, unsigned char color, int x, int y) {
     }
 }
 
+void println(const char *msg, unsigned char color, int x, int *cursor_y) {
+    if (cursor_y == 0) {
+        return;
+    }
+    print(msg, color, x, *cursor_y);
+    scrl(cursor_y);
+}
+
 void clear_screen(void) {
     unsigned short blank = (unsigned short)' ' | ((unsigned short)theme_attribute(LIGHT_GREY) << 8);
 

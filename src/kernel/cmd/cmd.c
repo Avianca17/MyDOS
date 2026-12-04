@@ -42,6 +42,7 @@ static const cmd_entry_t commands[] = {
     {"shtdwn", cmd_shtdwn},
     {"tree", cmd_tree},
     {"uptime", cmd_uptime},
+    {"shbg", cmd_shbg}
 };
 
 void cmd_set_mbi(unsigned int mbi) {

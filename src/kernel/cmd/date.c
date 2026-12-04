@@ -10,13 +10,11 @@ void cmd_date(char *args, int *cursor_y) {
     } else if (strcmp(args, "-12") == 0 || strcmp(args, "--12h") == 0) {
         format_rtc_time(datetime, 1);
     } else if (strcmp(args, "-h") == 0 || strcmp(args, "--help") == 0) {
-        print("Usage: date [-t|--time] [-d|--date] [-12|--12h]", WHITE, 0, *cursor_y);
-        scrl(cursor_y);
+        println("Usage: date [-t|--time] [-d|--date] [-12|--12h]", WHITE, 0, cursor_y);
         return;
     } else {
         format_rtc_datetime(datetime);
     }
 
-    print(datetime, WHITE, 0, *cursor_y);
-    scrl(cursor_y);
+    println(datetime, WHITE, 0, cursor_y);
 }

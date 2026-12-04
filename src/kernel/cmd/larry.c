@@ -88,30 +88,21 @@ void cmd_larry(char *args, int *cursor_y) {
     }
     border[border_width] = '\0';
 
-    print("Larry loves Gentoo (Linux)", WHITE, 0, *cursor_y);
+    println("Larry loves Gentoo (Linux)", WHITE, 0, cursor_y);
     scrl(cursor_y);
-    scrl(cursor_y);
-    print(border, LIGHT_GREY, 0, *cursor_y);
-    scrl(cursor_y);
+    println(border, LIGHT_GREY, 0, cursor_y);
     for (unsigned int i = 0; i < message->line_count; i++) {
-        print(message->lines[i], LIGHT_GREY, 0, *cursor_y);
-        scrl(cursor_y);
+        println(message->lines[i], LIGHT_GREY, 0, cursor_y);
     }
     for (int i = 2; i < border_width; i++) {
         border[i] = '-';
     }
-    print(border, LIGHT_GREY, 0, *cursor_y);
-    scrl(cursor_y);
-    print("        \\   ^__^", LIGHT_GREY, 0, *cursor_y);
-    scrl(cursor_y);
-    print("         \\  (oo)\\_______", LIGHT_GREY, 0, *cursor_y);
-    scrl(cursor_y);
-    print("            (__)\\        )\\/\\", LIGHT_GREY, 0, *cursor_y);
-    scrl(cursor_y);
-    print("                ||----w |", LIGHT_GREY, 0, *cursor_y);
-    scrl(cursor_y);
-    print("                ||     ||", LIGHT_GREY, 0, *cursor_y);
-    scrl(cursor_y);
+    println(border, LIGHT_GREY, 0, cursor_y);
+    println("        \\   ^__^", LIGHT_GREY, 0, cursor_y);
+    println("         \\  (oo)\\_______", LIGHT_GREY, 0, cursor_y);
+    println("            (__)\\        )\\/\\", LIGHT_GREY, 0, cursor_y);
+    println("                ||----w |", LIGHT_GREY, 0, cursor_y);
+    println("                ||     ||", LIGHT_GREY, 0, cursor_y);
     scrl(cursor_y);
 
     larry_message_index =

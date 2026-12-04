@@ -1,7 +1,7 @@
 #include <mydos.h>
 
 static const char* const exclamation_pattern[] = {
-    "####",
+    " ## ",
     "####",
     "####",
     " ## ",

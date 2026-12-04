@@ -28,7 +28,6 @@ void cmd_rm(char *args, int *cursor_y) {
     } else if (fno.fattrib & AM_DIR) {
         print("rm: Cannot remove directory. Use the -r flag.", RED, 0, *cursor_y);
     } else if (rm_file(args) != FR_OK) {
-        print("rm: Could not remove file.", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("rm: Could not remove file.", RED, 0, cursor_y);
     }
 }

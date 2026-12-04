@@ -39,6 +39,7 @@ void move_cursor(int x, int y);
 void print_logo_at(int x, int y);
 void print_logo(void);
 void print(const char *msg, unsigned char color, int x, int y);
+void println(const char *msg, unsigned char color, int x, int *cursor_y);
 void vga_init_multiboot(unsigned int mbi);
 int vga_screen_width(void);
 int vga_screen_height(void);

@@ -56,8 +56,7 @@ void shell_run(unsigned int mbi, int cursor_y) {
             if (cmd[0] != '\0') {
                 if (!cmd_run(cmd, args, &cursor_y) &&
                     !shell_run_external(cmd, args, &cursor_y)) {
-                    print("shell: unknown command, try again or run 'help' for assistance",
-                          RED, 0, cursor_y);
+                    print("trml: unknown command, try again or run 'help' for assistance", RED, 0, cursor_y);
                     scrl(&cursor_y);
                 }
             }

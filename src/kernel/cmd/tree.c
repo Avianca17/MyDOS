@@ -91,11 +91,7 @@ static FRESULT tree_directory(const char *path, const char *prefix, int *cursor_
         }
         line[position] = '\0';
 
-        print(line,
-              (file_info.fattrib & AM_DIR) != 0 ? GREEN : WHITE,
-              0,
-              *cursor_y);
-        scrl(cursor_y);
+        println(line, (file_info.fattrib & AM_DIR) != 0 ? GREEN : WHITE, 0, cursor_y);
 
         if ((file_info.fattrib & AM_DIR) != 0 && depth < TREE_MAX_DEPTH) {
             char child_path[TREE_MAX_PATH];
@@ -134,24 +130,20 @@ void cmd_tree(char *args, int *cursor_y) {
         FILINFO info;
         FRESULT stat_result = f_stat(root, &info);
         if (stat_result == FR_OK && (info.fattrib & AM_DIR) == 0) {
-            print("tree: Path is not a directory.", RED, 0, *cursor_y);
-            scrl(cursor_y);
+            println("tree: Path is not a directory.", RED, 0, cursor_y);
             return;
         }
-        print("tree: Directory not found.", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("tree: Directory not found.", RED, 0, cursor_y);
         return;
     }
 
-    print(root, GREEN, 0, *cursor_y);
-    scrl(cursor_y);
+    println(root, GREEN, 0, cursor_y);
 
     tree_counter_t counter = {0, 0};
     char prefix[TREE_MAX_PREFIX] = "";
     result = tree_directory(root, prefix, cursor_y, 0, &counter);
     if (result != FR_OK) {
-        print("tree: Could not read directory.", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("tree: Could not read directory.", RED, 0, cursor_y);
     } else {
         char directory_text[16];
         char file_text[16];
@@ -169,7 +161,6 @@ void cmd_tree(char *args, int *cursor_y) {
         print(file_text, LIGHT_GREY, x, *cursor_y);
         x += strlen(file_text);
 
-        print(" files", LIGHT_GREY, x, *cursor_y);
-        scrl(cursor_y);
+        println(" files", LIGHT_GREY, x, cursor_y);
     }
 }

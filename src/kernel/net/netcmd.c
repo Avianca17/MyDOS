@@ -44,8 +44,7 @@ static void print_ip_line(const char *label, uint32_t address, int *cursor_y) {
     format_ip(address, text);
     clear_line(*cursor_y);
     print(label, WHITE, 0, *cursor_y);
-    print(text, GREEN, 15, *cursor_y);
-    scrl(cursor_y);
+    println(text, GREEN, 15, cursor_y);
 }
 
 static void print_lease(const net_lease_t *lease, int *cursor_y) {
@@ -60,8 +59,7 @@ static void print_lease(const net_lease_t *lease, int *cursor_y) {
     clear_line(*cursor_y);
     print("  Lease      : ", WHITE, 0, *cursor_y);
     print(lease_time, GREEN, 15, *cursor_y);
-    print(" seconds", WHITE, 15 + strlen(lease_time), *cursor_y);
-    scrl(cursor_y);
+    println(" seconds", WHITE, 15 + strlen(lease_time), cursor_y);
 }
 
 void net_command(char *args, int *cursor_y) {
@@ -70,11 +68,9 @@ void net_command(char *args, int *cursor_y) {
     if (strcmp(args, "status") == 0) {
         const net_lease_t *lease = net_get_lease();
         if (lease == 0 || !lease->valid) {
-            print("dhcp: no lease. Run 'dhcp' first.", RED, 0, y);
-            scrl(&y);
+            println("dhcp: no lease. Run 'dhcp' first.", RED, 0, &y);
         } else {
-            print("DHCP lease", YELLOW, 0, y);
-            scrl(&y);
+            println("DHCP lease", YELLOW, 0, &y);
             print_lease(lease, &y);
         }
         *cursor_y = y;
@@ -83,19 +79,15 @@ void net_command(char *args, int *cursor_y) {
 
     if (args[0] != '\0' && strcmp(args, "renew") != 0 &&
         strcmp(args, "-r") != 0) {
-        print("Usage: dhcp [renew|status]", RED, 0, y);
-        scrl(&y);
+        println("Usage: dhcp [renew|status]", RED, 0, &y);
         *cursor_y = y;
         return;
     }
 
-    print("dhcp: scanning for a supported Ethernet controller...", WHITE, 0, y);
-    scrl(&y);
+    println("dhcp: scanning for a supported Ethernet controller...", WHITE, 0, &y);
 
     if (!net_init()) {
-        print("dhcp: no supported NIC found (Intel e1000 or Realtek RTL8139).",
-              RED, 0, y);
-        scrl(&y);
+        println("dhcp: no supported NIC found (Intel e1000 or Realtek RTL8139).", RED, 0, &y);
         *cursor_y = y;
         return;
     }
@@ -103,31 +95,25 @@ void net_command(char *args, int *cursor_y) {
     const net_device_t *device = net_device();
     clear_line(y);
     print("  Device     : ", WHITE, 0, y);
-    print(device->name, GREEN, 15, y);
-    scrl(&y);
+    println(device->name, GREEN, 15, &y);
 
     char mac[18];
     format_mac(device->mac, mac);
     clear_line(y);
     print("  MAC        : ", WHITE, 0, y);
-    print(mac, GREEN, 15, y);
-    scrl(&y);
+    println(mac, GREEN, 15, &y);
 
-    print("dhcp: sending discover...", LIGHT_GREY, 0, y);
-    scrl(&y);
+    println("dhcp: sending discover...", LIGHT_GREY, 0, &y);
 
     net_lease_t lease;
     int result = net_dhcp(&lease);
     if (result == 1) {
-        print("dhcp: lease acquired.", GREEN, 0, y);
-        scrl(&y);
+        println("dhcp: lease acquired.", GREEN, 0, &y);
         print_lease(&lease, &y);
     } else if (result == NET_ERR_NO_DEVICE) {
-        print("dhcp: no supported network device.", RED, 0, y);
-        scrl(&y);
+        println("dhcp: no supported network device.", RED, 0, &y);
     } else {
-        print("dhcp: no response from a DHCP server (timeout).", RED, 0, y);
-        scrl(&y);
+        println("dhcp: no response from a DHCP server (timeout).", RED, 0, &y);
     }
 
     *cursor_y = y;

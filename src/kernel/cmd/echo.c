@@ -2,8 +2,7 @@
 
 void cmd_echo(char *args, int *cursor_y) {
     if (args[0] == '\0') {
-        print("echo: echo requires some text", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("echo: echo requires some text", RED, 0, cursor_y);
         return;
     }
 
@@ -28,18 +27,14 @@ void cmd_echo(char *args, int *cursor_y) {
         }
         color = parse_color(color_arg);
         if (color == 0xFF) {
-            print("echo: unknown color, defaulting to default color. run 'help echo' for list",
-                  RED, 0, *cursor_y);
-            scrl(cursor_y);
+            println("echo: unknown color, defaulting to default color. run 'help echo' for list", RED, 0, cursor_y);
             color = WHITE;
         }
     }
 
     if (text[0] == '\0') {
-        print("trml: echo: echo requires text", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("trml: echo: echo requires text", RED, 0, cursor_y);
     } else {
-        print(text, color, 0, *cursor_y);
-        scrl(cursor_y);
+        println(text, color, 0, cursor_y);
     }
 }

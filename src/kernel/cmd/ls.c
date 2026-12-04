@@ -13,7 +13,7 @@ void cmd_ls(char *args, int *cursor_y) {
 
         ro = f_findfirst(&dir, &fileinfo, ".", "*.txt");
         while (ro == FR_OK && fileinfo.fname[0]) {
-            print(fileinfo.fname, WHITE, 0, *cursor_y); scrl(cursor_y);
+            println(fileinfo.fname, WHITE, 0, cursor_y);
             ro = f_findnext(&dir, &fileinfo);
         }
         f_closedir(&dir);
@@ -24,7 +24,6 @@ void cmd_ls(char *args, int *cursor_y) {
     FRESULT result = list_files(list_path, cursor_y);
 
     if (result != FR_OK) {
-        print("ls: Could not list files.", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("ls: Could not list files.", RED, 0, cursor_y);
     }
 }

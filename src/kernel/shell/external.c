@@ -20,8 +20,7 @@ static int external_append(char *out, uint32_t capacity, uint32_t *position,
 }
 
 static void external_line(const char *text, unsigned char color, int *cursor_y) {
-    print(text, color, 0, *cursor_y);
-    scrl(cursor_y);
+    println(text, color, 0, cursor_y);
 }
 
 static int external_build_path(char *out, uint32_t capacity,

@@ -2,8 +2,7 @@
 #include <net/net.h>
 
 static void ping_line_clear(int y) {
-    print("                                                                               ",
-          WHITE, 0, y);
+    print("                                                                               ", WHITE, 0, y);
 }
 
 static void print_ping_reply(const net_ping_reply_t *reply, int *cursor_y) {
@@ -62,8 +61,7 @@ static void print_ping_reply(const net_ping_reply_t *reply, int *cursor_y) {
 
     ping_line_clear(*cursor_y);
     print(number, WHITE, 0, *cursor_y);
-    print(time_text, GREEN, strlen(number), *cursor_y);
-    scrl(cursor_y);
+    println(time_text, GREEN, strlen(number), cursor_y);
 }
 
 void cmd_ping(char *args, int *cursor_y) {
@@ -75,8 +73,7 @@ void cmd_ping(char *args, int *cursor_y) {
 
     if (target_text == 0 || cmd_next_token(&arguments) != 0 ||
         !net_parse_ipv4(target_text, &address)) {
-        print("Usage: ping <ipv4-address> [count]", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("Usage: ping <ipv4-address> [count]", RED, 0, cursor_y);
         return;
     }
 
@@ -89,17 +86,15 @@ void cmd_ping(char *args, int *cursor_y) {
             }
             count = count * 10u + (unsigned int)(count_text[i] - '0');
         }
-        if (count == 0 || count > 10) {
-            print("ping: count must be between 1 and 10.", RED, 0, *cursor_y);
-            scrl(cursor_y);
+        if (count == 0 || count > 100) {
+            println("ping: count must be between 1 and 100.", RED, 0, cursor_y);
             return;
         }
     }
 
     const net_lease_t *lease = net_get_lease();
     if (lease == 0 || !lease->valid) {
-        print("ping: no IP address. Run 'dhcp' first.", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("ping: no IP address. Run 'dhcp' first.", RED, 0, cursor_y);
         return;
     }
 
@@ -111,8 +106,7 @@ void cmd_ping(char *args, int *cursor_y) {
     print(target, GREEN, 5, *cursor_y);
     print(" (", WHITE, 5 + strlen(target), *cursor_y);
     print(target, LIGHT_GREY, 7 + strlen(target), *cursor_y);
-    print("): 32 data bytes", WHITE, 7 + strlen(target) * 2, *cursor_y);
-    scrl(cursor_y);
+    println("): 32 data bytes", WHITE, 7 + strlen(target) * 2, cursor_y);
 
     unsigned int received = 0;
     for (unsigned int sequence = 1; sequence <= count; sequence++) {
@@ -123,24 +117,20 @@ void cmd_ping(char *args, int *cursor_y) {
             print_ping_reply(&reply, cursor_y);
             received++;
         } else if (result == NET_ERR_NO_LEASE) {
-            print("ping: no IP address. Run 'dhcp' first.", RED, 0, *cursor_y);
-            scrl(cursor_y);
+            println("ping: no IP address. Run 'dhcp' first.", RED, 0, cursor_y);
             break;
         } else if (result == NET_ERR_NO_ROUTE) {
-            print("ping: no gateway for this destination.", RED, 0, *cursor_y);
-            scrl(cursor_y);
+            println("ping: no gateway for this destination.", RED, 0, cursor_y);
             break;
         } else if (result == NET_ERR_NO_DEVICE) {
-            print("ping: no supported network device.", RED, 0, *cursor_y);
-            scrl(cursor_y);
+            println("ping: no supported network device.", RED, 0, cursor_y);
             break;
         } else {
             char seq_buf[8];
             append_uint(seq_buf, sequence);
             ping_line_clear(*cursor_y);
             print("Request timeout for icmp_seq=", RED, 0, *cursor_y);
-            print(seq_buf, WHITE, 30, *cursor_y);
-            scrl(cursor_y);
+            println(seq_buf, WHITE, 30, cursor_y);
         }
     }
 
@@ -157,8 +147,7 @@ void cmd_ping(char *args, int *cursor_y) {
 
     print("--- ", LIGHT_GREY, 0, *cursor_y);
     print(target, LIGHT_GREY, 4, *cursor_y);
-    print(" ping statistics ---", LIGHT_GREY, 4 + strlen(target), *cursor_y);
-    scrl(cursor_y);
+    println(" ping statistics ---", LIGHT_GREY, 4 + strlen(target), cursor_y);
 
     ping_line_clear(*cursor_y);
     print(count_buf, WHITE, 0, *cursor_y);
@@ -167,7 +156,5 @@ void cmd_ping(char *args, int *cursor_y) {
     print(" received, ", WHITE, strlen(count_buf) + 14 + strlen(received_buf), *cursor_y);
     print(loss_buf, loss == 0 ? GREEN : RED,
           strlen(count_buf) + 25 + strlen(received_buf), *cursor_y);
-    print("% packet loss", WHITE,
-          strlen(count_buf) + 25 + strlen(received_buf) + strlen(loss_buf), *cursor_y);
-    scrl(cursor_y);
+    println("% packet loss", WHITE, strlen(count_buf) + 25 + strlen(received_buf) + strlen(loss_buf), cursor_y);
 }

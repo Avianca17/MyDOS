@@ -173,8 +173,9 @@ static int http_append(char *out, uint32_t capacity, uint32_t *position,
     return 1;
 }
 
-static int http_redirect_url(const http_url_t *source, const char *location,
-                             char *out, uint32_t capacity) {
+static void http_error_msg(const char *text, int *cursor_y) { println(text, RED, 0, cursor_y); }
+
+static int http_redirect_url(const http_url_t *source, const char *location, char *out, uint32_t capacity) {
     if (http_prefix(location, "http://")) {
         uint32_t length = (uint32_t)strlen(location);
         if (length >= capacity) {
@@ -225,7 +226,7 @@ static int http_write(FIL *file, const uint8_t *data, uint32_t length) {
     return 1;
 }
 
-static int http_get_file_internal(const char *url, const char *path, int depth) {
+static int http_get_file_internal(const char *url, const char *path, int depth, int *cursor_y) {
     http_url_t parsed;
     if (!http_parse_url(url, &parsed) || depth > 3) {
         return 0;
@@ -234,13 +235,13 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
     uint32_t server_ip;
     if (!net_parse_ipv4(parsed.host, &server_ip) &&
         !net_dns_resolve(parsed.host, &server_ip)) {
-        print("http: could not resolve host", RED, 0, 42);
+        http_error_msg("http: could not resolve host", cursor_y);
         return 0;
     }
 
     tcp_socket_t socket;
     if (!tcp_connect(&socket, server_ip, parsed.port)) {
-        print("http: connection failed", RED, 0, 42);
+        http_error_msg("http: connection failed", cursor_y);
         return 0;
     }
 
@@ -271,7 +272,7 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
                               HTTP_RECV_TIMEOUT_MS, &received);
         if (result < 0) {
             tcp_close(&socket);
-            print("http: request timed out", RED, 0, 42);
+            http_error_msg("http: request timed out", cursor_y);
             return 0;
         }
         if (result == 0) {
@@ -304,10 +305,10 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
             http_header_value(header, "Location:", location, sizeof(location)) &&
             http_redirect_url(&parsed, location, redirect, sizeof(redirect))) {
             tcp_close(&socket);
-            return http_get_file_internal(redirect, path, depth + 1);
+            return http_get_file_internal(redirect, path, depth + 1, cursor_y);
         }
         tcp_close(&socket);
-        print("http: download failed", RED, 0, 42);
+        http_error_msg("http: download failed", cursor_y);
         return 0;
     }
 
@@ -315,7 +316,7 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
     if (http_header_value(header, "Transfer-Encoding:", transfer, sizeof(transfer)) &&
         http_prefix(transfer, "chunked")) {
         tcp_close(&socket);
-        print("http: chunked responses are not supported", RED, 0, 42);
+        http_error_msg("http: chunked responses are not supported", cursor_y);
         return 0;
     }
 
@@ -328,7 +329,7 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
     FIL file;
     if (f_open(&file, path, FA_CREATE_ALWAYS | FA_WRITE) != FR_OK) {
         tcp_close(&socket);
-        print("http: could not create file", RED, 0, 42);
+        http_error_msg("http: could not create file", cursor_y);
         return 0;
     }
 
@@ -371,6 +372,6 @@ static int http_get_file_internal(const char *url, const char *path, int depth) 
     return 1;
 }
 
-int net_http_get_file(const char *url, const char *path) {
-    return http_get_file_internal(url, path, 0);
+int net_http_get_file(const char *url, const char *path, int *cursor_y) {
+    return http_get_file_internal(url, path, 0, cursor_y);
 }

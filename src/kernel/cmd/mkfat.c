@@ -12,8 +12,7 @@ void cmd_mkfat(char *args, int *cursor_y) {
         cmd_next_token(&arguments) != 0 ||
         strcmp(format_flag, "-f") != 0 ||
         !cmd_parse_drive_root(path, &volume)) {
-        print("Usage: mkfat -f <12|16|32> <drive>:/", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("Usage: mkfat -f <12|16|32> <drive>:/", RED, 0, cursor_y);
         return;
     }
 
@@ -24,31 +23,27 @@ void cmd_mkfat(char *args, int *cursor_y) {
     } else if (strcmp(filesystem, "32") == 0) {
         fat_version = 32;
     } else {
-        print("Usage: mkfat -f <12|16|32> <drive>:/", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("Usage: mkfat -f <12|16|32> <drive>:/", RED, 0, cursor_y);
         return;
     }
 
     char drive_path[4] = {(char)('0' + volume), ':', '/', '\0'};
-    print("Formatting drive ", YELLOW, 0, *cursor_y);
-    print(drive_path, YELLOW, 18, *cursor_y);
-    print(" as FAT", YELLOW, 20, *cursor_y);
+    print("Formatting drive ", WHITE, 0, *cursor_y);
+    print(drive_path, WHITE, 18, *cursor_y);
+    print(" as FAT", WHITE, 20, *cursor_y);
     print(filesystem, YELLOW, 27, *cursor_y);
-    print("; all data will be erased.", YELLOW, 29, *cursor_y);
-    scrl(cursor_y);
+    println("; all data will be erased.", RED, 29, cursor_y);
 
     FRESULT result = fs_format_volume_type(volume, fat_version);
     if (result != FR_OK) {
         char code[32];
         itoanum((unsigned int)result, code);
         print("mkfat: formatting failed.", RED, 0, *cursor_y);
-        print("FATFS error code: ", LIGHT_GREY, 0, *cursor_y);
-        print(code, WHITE, 18, *cursor_y);
-        scrl(cursor_y);
+        print("FATFS error code: ", RED, 0, *cursor_y);
+        println(code, WHITE, 18, cursor_y);
     } else {
-        print("mkfat: FAT", GREEN, 0, *cursor_y);
-        print(filesystem, GREEN, 10, *cursor_y);
-        print(" format complete.", GREEN, 12, *cursor_y);
-        scrl(cursor_y);
+        print("mkfat: FAT", WHITE, 0, *cursor_y);
+        print(filesystem, WHITE, 10, *cursor_y);
+        println(" format complete.", WHITE, 12, cursor_y);
     }
 }

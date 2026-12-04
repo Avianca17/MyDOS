@@ -6,7 +6,7 @@
 
 // Read package records from the index.
 #ifndef FLINT_INDEX_URL
-#define FLINT_INDEX_URL "http://10.0.2.2:8000/packages.txt"
+#define FLINT_INDEX_URL "http://mydos-pkgs.duckdns.org/packages.txt"
 #endif
 #define FLINT_INDEX_PATH "flint/packages.txt"
 #define FLINT_PKG_DIR "flint/packages"
@@ -19,6 +19,7 @@
 typedef struct flint_package {
     char name[FLINT_NAME_MAX];
     char version[FLINT_VERSION_MAX];
+    char category[FLINT_NAME_MAX];
     char url[FLINT_URL_MAX];
 } flint_package_t;
 
@@ -50,6 +51,24 @@ static int flint_contains(const char *text, const char *needle) {
         text++;
     }
     return 0;
+}
+
+// Match a fully qualified category/name query.
+static int flint_matches_path(const flint_package_t *package, const char *query) {
+    const char *query_part = query;
+    const char *category = package->category;
+    if (*category == '\0') {
+        return 0;
+    }
+    while (*category != '\0' && *query_part != '\0' &&
+           *query_part != '/' && *category == *query_part) {
+        category++;
+        query_part++;
+    }
+    if (*category != '\0' || *query_part++ != '/') {
+        return 0;
+    }
+    return strcmp(package->name, query_part) == 0;
 }
 
 // Read one field.
@@ -104,9 +123,25 @@ static int flint_parse_package(char *line, flint_package_t *package) {
     }
 
     if (flint_field(&input, package->name, sizeof(package->name)) != 1 ||
-        flint_field(&input, package->version, sizeof(package->version)) != 1 ||
-        flint_field(&input, package->url, sizeof(package->url)) != 1) {
+        flint_field(&input, package->version, sizeof(package->version)) != 1) {
         return -1;
+    }
+
+    // Accept both the original name/version/URL format and the new
+    // name/version/category/URL format.
+    char third[FLINT_URL_MAX];
+    if (flint_field(&input, third, sizeof(third)) != 1) {
+        return -1;
+    }
+    package->category[0] = '\0';
+    if (strncmp(third, "http://", 7) == 0) {
+        memcpy(package->url, third, strlen(third) + 1);
+    } else {
+        if (strlen(third) >= sizeof(package->category) ||
+            flint_field(&input, package->url, sizeof(package->url)) != 1) {
+            return -1;
+        }
+        memcpy(package->category, third, strlen(third) + 1);
     }
     while (*input == ' ' || *input == '\t') {
         input++;
@@ -121,8 +156,7 @@ static int flint_parse_package(char *line, flint_package_t *package) {
 
 // Print a line and scroll.
 static void flint_line(const char *text, unsigned char color, int *cursor_y) {
-    print(text, color, 0, *cursor_y);
-    scrl(cursor_y);
+    println(text, color, 0, cursor_y);
 }
 
 // Create Flint directories.
@@ -201,10 +235,10 @@ static void flint_sync(int *cursor_y) {
         return;
     }
     flint_line("flint: syncing package index...", WHITE, cursor_y);
-    if (net_http_get_file(FLINT_INDEX_URL, FLINT_INDEX_PATH)) {
+    if (net_http_get_file(FLINT_INDEX_URL, FLINT_INDEX_PATH, cursor_y)) {
         flint_line("flint: index saved to flint/packages.txt", WHITE, cursor_y);
     } else {
-        flint_line("flint: sync failed, maybe you don't have an internet connection?", RED, cursor_y);
+        flint_line("flint: sync failed, maybe you don't have an internet connection or the server is down?", RED, cursor_y);
     }
 }
 
@@ -222,7 +256,7 @@ static void flint_fetch(char **input, int *cursor_y) {
         return;
     }
     flint_line("flint: downloading...", WHITE, cursor_y);
-    if (net_http_get_file(url, destination)) {
+    if (net_http_get_file(url, destination, cursor_y)) {
         flint_line("flint: download complete", WHITE, cursor_y);
     } else {
         flint_line("flint: download failed, maybe you don't have an internet connection?", RED, cursor_y);
@@ -258,9 +292,15 @@ static void flint_search(const char *term, int *cursor_y) {
             return;
         }
         if (parsed == 1 && flint_contains(package.name, term)) {
-            print(package.name, LIGHT_GREY, 2, *cursor_y);
-            print(package.version, CYAN, 2 + strlen(package.name) + 2, *cursor_y);
-            scrl(cursor_y);
+            uint32_t name_position = 2;
+            if (package.category[0] != '\0') {
+                print(package.category, LIGHT_GREY, name_position, *cursor_y);
+                name_position += (uint32_t)strlen(package.category);
+                print("/", LIGHT_GREY, name_position++, *cursor_y);
+            }
+            print(package.name, LIGHT_GREY, name_position, *cursor_y);
+            println(package.version, CYAN,
+                    name_position + strlen(package.name) + 2, cursor_y);
             shown++;
             if (shown >= 24) {
                 break;
@@ -303,7 +343,10 @@ static int flint_find_package(const char *query, flint_package_t *package, int e
             continue;
         }
 
-        int matches = exact ? strcmp(current.name, query) == 0 : flint_contains(current.name, query);
+        int matches = exact ? (strcmp(current.name, query) == 0 ||
+                               flint_matches_path(&current, query)) :
+                              (flint_contains(current.name, query) ||
+                               flint_matches_path(&current, query));
         if (matches) {
             *package = current;
             f_close(&file);
@@ -330,6 +373,10 @@ static void flint_info(const char *query, int *cursor_y) {
     }
     flint_line("Package: " , WHITE, cursor_y);
     print(package.name, LIGHT_GREY, 9, *cursor_y - 1);
+    if (package.category[0] != '\0') {
+        flint_line("Category: ", WHITE, cursor_y);
+        print(package.category, LIGHT_GREY, 9, *cursor_y - 1);
+    }
     flint_line("Version: " , WHITE, cursor_y);
     print(package.version, LIGHT_GREY, 9, *cursor_y - 1);
     flint_line("URL: " , WHITE, cursor_y);
@@ -371,7 +418,7 @@ static void flint_install(const char *query, int *cursor_y) {
     }
     flint_line("flint: downloading ", WHITE, cursor_y);
     print(package.name, LIGHT_GREY, 19, *cursor_y - 1);
-    if (!net_http_get_file(package.url, destination)) {
+    if (!net_http_get_file(package.url, destination, cursor_y)) {
         flint_line("flint: package download failed, maybe you don't have an internet connection?", RED, cursor_y);
         return;
     }

@@ -43,7 +43,8 @@ LINKER_SCRIPT := linker.ld
 USER_DIR := src/programs/user
 USER_LD := user.ld
 USER_CFLAGS := -m32 -ffreestanding -fno-pie -fno-stack-protector -Wall -Wextra -mno-sse -mno-sse2 -mfpmath=387
-USER_BINARIES := $(BUILD_DIR)/bin/hello.elf $(BUILD_DIR)/bin/matrix.elf $(BUILD_DIR)/bin/quiz.elf $(BUILD_DIR)/bin/visnux.elf $(BUILD_DIR)/bin/dosclock.elf $(BUILD_DIR)/bin/dadjokes.elf
+USER_SOURCES := $(shell find $(USER_DIR) -type f -name '*.c' | sort)
+USER_BINARIES := $(patsubst $(USER_DIR)/%.c,$(BUILD_DIR)/bin/%.elf,$(USER_SOURCES))
 
 C_OBJECTS := $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(C_SOURCES))
 ASM_OBJECTS := $(patsubst src/%.asm,$(BUILD_DIR)/%.o,$(ASM_SOURCES))
@@ -84,7 +85,7 @@ $(KERNEL): $(ASM_OBJECTS) $(C_OBJECTS) $(LINKER_SCRIPT)
 	@mkdir -p $(dir $@)
 	$(LD) -m elf_i386 -T $(LINKER_SCRIPT) -o $@ $(ASM_OBJECTS) $(C_OBJECTS)
 
-$(ISO_IMAGE): Makefile $(KERNEL) iso/limine.conf iso/limine-installed.conf \
+$(ISO_IMAGE): Makefile $(KERNEL) iso/limine.conf iso/limine-installed.conf image.png \
 	src/kernel/drivers/Spleen-LICENSE.txt $(LIMINE_BOOT_FILES)
 	@set -eu; \
 	tmpdir=$$(mktemp -d "$(BUILD_DIR)/limine.XXXXXX"); \
@@ -94,6 +95,7 @@ $(ISO_IMAGE): Makefile $(KERNEL) iso/limine.conf iso/limine-installed.conf \
 		"$$package/boot/limine" "$$package/EFI/BOOT"; \
 	cp "$(KERNEL)" "$$root/mydos/mydoskernel.bin"; \
 	cp src/kernel/drivers/Spleen-LICENSE.txt "$$root/Spleen-LICENSE.txt"; \
+	cp image.png "$$root/boot/limine/background.png"; \
 	cp iso/limine.conf "$$root/limine.conf"; \
 	cp "$(LIMINE_DATA_DIR)/limine-bios.sys" "$$root/boot/limine/limine-bios.sys"; \
 	cp "$(LIMINE_DATA_DIR)/limine-bios-cd.bin" "$$root/boot/limine/limine-bios-cd.bin"; \
@@ -115,6 +117,7 @@ $(ISO_IMAGE): Makefile $(KERNEL) iso/limine.conf iso/limine-installed.conf \
 	mkdir -p "$$package/boot/limine" "$$package/EFI/BOOT"; \
 	cp "$(KERNEL)" "$$package/boot/limine/mydoskernel.bin"; \
 	cp src/kernel/drivers/Spleen-LICENSE.txt "$$package/Spleen-LICENSE.txt"; \
+	cp image.png "$$package/boot/limine/background.png"; \
 	cp iso/limine-installed.conf "$$package/limine.conf"; \
 	cp iso/limine-installed.conf "$$package/boot/limine/limine.conf"; \
 	cp "$(LIMINE_DATA_DIR)/limine-bios.sys" "$$package/boot/limine/limine-bios.sys"; \
@@ -123,7 +126,7 @@ $(ISO_IMAGE): Makefile $(KERNEL) iso/limine.conf iso/limine-installed.conf \
 	$(TAR) -cf "$$root/mydos/install.tar" -C "$$package" \
 		Spleen-LICENSE.txt limine.conf boot/limine/limine.conf boot/limine/limine-bios.sys \
 		boot/limine/limine-bios-mbr.bin boot/limine/limine-bios-stage2.bin \
-		boot/limine/mydoskernel.bin EFI/BOOT/BOOTX64.EFI EFI/BOOT/BOOTIA32.EFI; \
+		boot/limine/mydoskernel.bin boot/limine/background.png EFI/BOOT/BOOTX64.EFI EFI/BOOT/BOOTIA32.EFI; \
 	$(XORRISO) -as mkisofs -R -r -J \
 		-b boot/limine/limine-bios-cd.bin \
 		-no-emul-boot -boot-load-size 4 -boot-info-table \
@@ -144,9 +147,9 @@ doom-disk: user-binaries
 	mformat -i "$(DOOM_DISK)" -t 2048 -h 4 -n 32 -v MYDOS ::; \
 	mmd -i "$(DOOM_DISK)" ::/BIN; \
 	mcopy -i "$(DOOM_DISK)" "$(DOOM_WAD)" ::/; \
-	mcopy -i "$(DOOM_DISK)" $(BUILD_DIR)/bin/hello.elf ::/BIN/HELLO.ELF; \
-	mcopy -i "$(DOOM_DISK)" $(BUILD_DIR)/bin/matrix.elf ::/BIN/MATRIX.ELF; \
-	mcopy -i "$(DOOM_DISK)" $(BUILD_DIR)/bin/clock.elf ::/BIN/CLOCK.ELF
+	mcopy -i "$(DOOM_DISK)" $(BUILD_DIR)/bin/app-misc/hello.elf ::/BIN/HELLO.ELF; \
+	mcopy -i "$(DOOM_DISK)" $(BUILD_DIR)/bin/app-misc/matrix.elf ::/BIN/MATRIX.ELF; \
+	mcopy -i "$(DOOM_DISK)" $(BUILD_DIR)/bin/app-misc/dosclock.elf ::/BIN/DOSCLOCK.ELF
 
 run: $(ISO_IMAGE)
 	$(QEMU) -cdrom $(ISO_IMAGE) $(QEMU_BOOT_ARGS) $(QEMU_AUDIO_ARGS) $(QEMU_STORAGE_ARGS) $(QEMU_NET_ARGS)

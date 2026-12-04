@@ -144,6 +144,5 @@ void cmd_uptime(char *args, int *cursor_y) {
     }
 
     uptime_str[pos] = '\0';
-    print(uptime_str, WHITE, 0, *cursor_y);
-    scrl(cursor_y);
+    println(uptime_str, WHITE, 0, cursor_y);
 }

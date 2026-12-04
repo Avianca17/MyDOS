@@ -5,7 +5,7 @@ assembly. It boots through Limine using the Multiboot 1 protocol. The ISO
 supports both Legacy BIOS and UEFI! It runs great on QEMU, VirtualBox, VMware and 86Box.
 I have not tested it on real hardware yet, so I doubt it boots :/ 
 
-![MyDOS running in VirtualBox](image.png)
+![MyDOS running in VirtualBox](readmeimg.png)
 
 ## Download
 
@@ -59,7 +59,7 @@ Shell:
 Networking:
 - `dhcp`, `ping`
 
-Flint downloads its package index from http://10.0.2.2:8000/packages.txt by default for QEMU user networking. Each nonempty line contains a package name, version, and full plain-HTTP archive URL, separated by spaces or tabs. Run flint sync, then flint search <name>, flint info <name>, or flint install <name>. flint uninstall <name> removes the package-named executable from bin/ and its cached archive from flint/packages/. Uninstall is intended for packages made by the publisher script below.
+Flint downloads its package index from http://mydos-pkgs.duckdns.org/packages.txt by default for QEMU user networking. Each nonempty line contains a package name, version, and full plain-HTTP archive URL, separated by spaces or tabs. Run flint sync, then flint search <name>, flint info <name>, or flint install <name>. flint uninstall <name> removes the package-named executable from bin/ and its cached archive from flint/packages/. Uninstall is intended for packages made by the publisher script below.
 
 
 Files and disks:

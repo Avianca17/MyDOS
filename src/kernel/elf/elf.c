@@ -17,8 +17,7 @@ static void elf_print_line(const char *message, uint8_t color) {
     if (elf_active_cursor_y == 0 || message == 0) {
         return;
     }
-    print(message, color, 0, *elf_active_cursor_y);
-    scrl(elf_active_cursor_y);
+    println(message, color, 0, elf_active_cursor_y);
 }
 
 static int elf_get_time(uint8_t *hour, uint8_t *minute, uint8_t *second) {

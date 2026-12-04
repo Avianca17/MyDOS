@@ -376,10 +376,7 @@ FRESULT list_files(const TCHAR *path, int *cursor_y) {
         res = f_readdir(&directory, &file_info);
         if (res != FR_OK || file_info.fname[0] == '\0') {break;}
 
-        print(file_info.fname, 
-            (file_info.fattrib & AM_DIR) != 0 ? GREEN : WHITE, 
-            0,*cursor_y);
-        scrl(cursor_y);
+        println(file_info.fname, (file_info.fattrib & AM_DIR) != 0 ? GREEN : WHITE, 0, cursor_y);
     }
 
     f_closedir(&directory);
@@ -391,14 +388,12 @@ static void list_mbr_partitions(BYTE drive, int *cursor_y) {
     DRESULT result = disk_read(drive, sector, 0, 1);
 
     if (result != RES_OK) {
-        print("Could not read partition table.", RED, 0, *cursor_y);
-        scrl(cursor_y);
+        println("Could not read partition table.", RED, 0, cursor_y);
         return;
     }
 
     if (sector[510] != 0x55 || sector[511] != 0xAA) {
-        print("No MBR partition table detected.", LIGHT_GREY, 0, *cursor_y);
-        scrl(cursor_y);
+        println("No MBR partition table detected.", LIGHT_GREY, 0, cursor_y);
         return;
     }
 
@@ -420,8 +415,7 @@ static void list_mbr_partitions(BYTE drive, int *cursor_y) {
         }
 
         if (type == 0xEE) {
-            print("GPT detected; GPT partitions are not listed.", YELLOW, 0, *cursor_y);
-            scrl(cursor_y);
+            println("GPT detected; GPT partitions are not listed.", YELLOW, 0, cursor_y);
             return;
         }
 
@@ -436,19 +430,16 @@ static void list_mbr_partitions(BYTE drive, int *cursor_y) {
         print("  partition ", LIGHT_CYAN, 0, *cursor_y);
         print(partition_number, LIGHT_CYAN, 12, *cursor_y);
         print(" type ", WHITE, 14, *cursor_y);
-        print(type_code, WHITE, 20, *cursor_y);
-        scrl(cursor_y);
+        println(type_code, WHITE, 20, cursor_y);
         print("    start LBA: ", LIGHT_GREY, 0, *cursor_y);
         print(start_text, WHITE, 15, *cursor_y);
         print("  sectors: ", LIGHT_GREY, 32, *cursor_y);
-        print(size_text, WHITE, 43, *cursor_y);
-        scrl(cursor_y);
+        println(size_text, WHITE, 43, cursor_y);
         partition_count++;
     }
 
     if (partition_count == 0) {
-        print("  No MBR partitions found.", LIGHT_GREY, 0, *cursor_y);
-        scrl(cursor_y);
+        println("  No MBR partitions found.", LIGHT_GREY, 0, cursor_y);
     }
 }
 
@@ -490,8 +481,7 @@ void list_drives(int *cursor_y)
             print("Unnamed Drive", WHITE, 11, *cursor_y);
         }
 
-        print("available", GREEN, 71, *cursor_y);
-        scrl(cursor_y);
+        println("available", GREEN, 71, cursor_y);
         list_mbr_partitions((BYTE)i, cursor_y);
     }
 }

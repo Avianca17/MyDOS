@@ -106,8 +106,7 @@ void KernelEntryPoint(unsigned int magic, unsigned int mbi) {
     FRESULT fs_result = fs_init();
 
     if (fs_result == FR_NO_FILESYSTEM) {
-        print("No recognized filesystem. Format this disk to FAT32? [y/N]", YELLOW, 0, cursor_y);
-        scrl(&cursor_y);
+        println("No recognized filesystem. Format this disk to FAT32? [y/N]", YELLOW, 0, &cursor_y);
 
         int answer;
         do {
@@ -117,27 +116,22 @@ void KernelEntryPoint(unsigned int magic, unsigned int mbi) {
         if (answer == 'y' || answer == 'Y') {
             fs_result = fs_format();
             if (fs_result != FR_OK) {
-                print(format_error_message(fs_result), RED, 0, cursor_y);
-                scrl(&cursor_y);
+                println(format_error_message(fs_result), RED, 0, &cursor_y);
             }
         } else {
-            print("Disk left unchanged. :)", WHITE, 0, cursor_y);
-            scrl(&cursor_y);
+            println("Disk left unchanged. :)", WHITE, 0, &cursor_y);
         }
     } else if (fs_result == FR_NOT_READY) {
-        print("No usable disk detected. :(", RED, 0, cursor_y);
-        scrl(&cursor_y);
+        println("No usable disk detected. :(", RED, 0, &cursor_y);
     } else if (fs_result != FR_OK) {
-        print("Unfortunately, MyDOS could not access the disk. :(", RED, 0, cursor_y);
-        scrl(&cursor_y);
+        println("Unfortunately, MyDOS could not access the disk. :(", RED, 0, &cursor_y);
     }
 
     // If the filesystem is ready, start the shell.
     if (fs_result == FR_OK) {shell_run(mbi, cursor_y);}
     // Warn the user if the filesystem is not ready, but still start the shell.
     else {
-        print("Warning: The filesystem is not ready. Some commands may fail.", YELLOW, 0, cursor_y);
-        scrl(&cursor_y);
+        println("Warning: The filesystem is not ready. Some commands may fail.", YELLOW, 0, &cursor_y);
         shell_run(mbi, cursor_y);
     }
     

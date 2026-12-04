@@ -62,14 +62,12 @@ void cmd_doom(char *args, int *cursor_y) {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-iwad") == 0) {
             if (i + 1 >= argc) {
-                print("doom: -iwad needs a WAD filename", RED, 0, *cursor_y);
-                scrl(cursor_y);
+                println("doom: -iwad needs a WAD filename", RED, 0, cursor_y);
                 return;
             }
             if (!doom_file_exists(argv[i + 1])) {
                 print("doom: WAD not found: ", RED, 0, *cursor_y);
-                print(argv[i + 1], WHITE, 19, *cursor_y);
-                scrl(cursor_y);
+                println(argv[i + 1], WHITE, 19, cursor_y);
                 return;
             }
             custom_iwad = 1;
@@ -82,18 +80,14 @@ void cmd_doom(char *args, int *cursor_y) {
         const char *path = doom_find_wad(found);
         if (path != 0) {
             print("doom: using ", LIGHT_GREY, 0, *cursor_y);
-            print(path, WHITE, 12, *cursor_y);
-            scrl(cursor_y);
+            println(path, WHITE, 12, cursor_y);
             argv[argc++] = "-iwad";
             argv[argc++] = found;
             argv[argc] = 0;
         } else {
-            print("doom: no WAD found in the current directory", RED, 0, *cursor_y);
-            scrl(cursor_y);
-            print("Put freedoom1.wad here, or run: make doom-disk", LIGHT_GREY, 0, *cursor_y);
-            scrl(cursor_y);
-            print("Try 'lsdrv' then 'cd 4:/' if the WAD is on another drive.", LIGHT_GREY, 0, *cursor_y);
-            scrl(cursor_y);
+            println("doom: no WAD found in the current directory", RED, 0, cursor_y);
+            println("Put freedoom1.wad here, or run: make doom-disk", LIGHT_GREY, 0, cursor_y);
+            println("Try 'lsdrv' then 'cd 4:/' if the WAD is on another drive.", LIGHT_GREY, 0, cursor_y);
             return;
         }
     }

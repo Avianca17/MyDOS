@@ -13,7 +13,7 @@ int main(int argc, char **argv, const mydos_user_api_t *api) {
     api->println("Hello, World!", WHITE);
 
     /*
-        api->println(text, COLOR)
+        api->println(text, COLOR);
         println automatically scrolls, so you don't have to write scrl(&cursor_y); every time.
         api->print(text, COLOR, x, y) doesn't scroll though.
     */
@@ -54,10 +54,8 @@ int main(int argc, char **argv, const mydos_user_api_t *api) {
     return 0;
 
     /*
-        Now that the program itself is ready, let's add it to the Makefile so that it compiles.
-        We can do that by going into the Makefile and adding our program to USER_BINARIES
-        (use += to append without overwriting existing programs):
-        USER_BINARIES += $(BUILD_DIR)/bin/myprogram.elf
+        Every .c file under src/programs/user is discovered by the Makefile and
+        built into a matching .elf file under build/bin. No Makefile changes are needed.
     */
 
     // If you want to check the other programs out, theyre in src/programs/user!

@@ -357,8 +357,7 @@ static FRESULT unpack_install_package(const uint8_t *payload,
 static FATFS strap_filesystems[FF_VOLUMES];
 
 static void installer_line(const char *text, unsigned char color, int *cursor_y) {
-    print(text, color, 0, *cursor_y);
-    scrl(cursor_y);
+    println(text, color, 0, cursor_y);
 }
 
 static void installer_fatfs_error(const char *message, FRESULT result,
@@ -367,8 +366,7 @@ static void installer_fatfs_error(const char *message, FRESULT result,
     itoanum((unsigned int)result, code);
     installer_line(message, RED, cursor_y);
     print("FATFS error code: ", LIGHT_GREY, 0, *cursor_y);
-    print(code, WHITE, 18, *cursor_y);
-    scrl(cursor_y);
+    println(code, WHITE, 18, cursor_y);
 }
 
 static char *next_token(char **input) {
@@ -482,16 +480,14 @@ static void run_installer_command(char *line, const uint8_t *payload, uint32_t p
         print(drive_path, WHITE, 17, *cursor_y);
         print(" as FAT", WHITE, 20, *cursor_y);
         print(filesystem, WHITE, 27, *cursor_y);
-        print("; all data will be erased.", RED, 29, *cursor_y);
-        scrl(cursor_y);
+        println("; all data will be erased.", RED, 29, cursor_y);
         FRESULT result = fs_format_volume_type(volume, fat_version);
         if (result != FR_OK) {
             installer_fatfs_error("mkfat: formatting failed.", result, cursor_y);
         } else {
             print("mkfat: FAT", WHITE, 0, *cursor_y);
             print(filesystem, WHITE, 10, *cursor_y);
-            print(" format complete.", WHITE, 12, *cursor_y);
-            scrl(cursor_y);
+            println(" format complete.", WHITE, 12, cursor_y);
         }
         return;
     }
@@ -561,13 +557,10 @@ void installer_main(const uint8_t *payload, uint32_t payload_size) {
     print_logo();
 
     int cursor_y = 7;
-    print("Welcome to the MyDOS installer live environment!", WHITE, 0, cursor_y);
-    scrl(&cursor_y);
-    print("Type 'lsdrv' to list disks, 'help' for installer commands.", WHITE, 0, cursor_y);
-    scrl(&cursor_y);
+    println("Welcome to the MyDOS installer live environment!", WHITE, 0, &cursor_y);
+    println("Type 'lsdrv' to list disks, 'help' for installer commands.", WHITE, 0, &cursor_y);
     if (payload == 0 || payload_size == 0) {
-        print("Warning: installer package is missing.", RED, 0, cursor_y);
-        scrl(&cursor_y);
+        println("Warning: installer package is missing.", RED, 0, &cursor_y);
     }
 
     char cmd[VGA_MAX_WIDTH - PROMPT_LENGTH + 1];
