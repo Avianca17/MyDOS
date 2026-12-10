@@ -1,19 +1,23 @@
 #include <cmd/cmd.h>
 #include <net/net.h>
 
-static void clear_line(int y) {
+static void clear_line(int y)
+{
     print("                                                                      ",
           WHITE, 0, y);
 }
 
-static void format_mac(const uint8_t *mac, char *out) {
+static void format_mac(const uint8_t *mac, char *out)
+{
     static const char hex[] = "0123456789ABCDEF";
     int position = 0;
 
-    for (unsigned int i = 0; i < 6; i++) {
+    for (unsigned int i = 0; i < 6; i++)
+    {
         out[position++] = hex[mac[i] >> 4];
         out[position++] = hex[mac[i] & 0x0Fu];
-        if (i != 5) {
+        if (i != 5)
+        {
             out[position++] = ':';
         }
     }
@@ -21,7 +25,8 @@ static void format_mac(const uint8_t *mac, char *out) {
     out[position] = '\0';
 }
 
-static void print_ip_line(const char *label, uint32_t address, int *cursor_y) {
+static void print_ip_line(const char *label, uint32_t address, int *cursor_y)
+{
     char text[16];
     net_format_ip(address, text);
     clear_line(*cursor_y);
@@ -29,7 +34,8 @@ static void print_ip_line(const char *label, uint32_t address, int *cursor_y) {
     println(text, GREEN, 15, cursor_y);
 }
 
-static void print_lease(const net_lease_t *lease, int *cursor_y) {
+static void print_lease(const net_lease_t *lease, int *cursor_y)
+{
     print_ip_line("  IP address : ", lease->ip, cursor_y);
     print_ip_line("  Netmask    : ", lease->netmask, cursor_y);
     print_ip_line("  Gateway    : ", lease->gateway, cursor_y);
@@ -44,12 +50,17 @@ static void print_lease(const net_lease_t *lease, int *cursor_y) {
     println(" seconds", WHITE, 15 + strlen(lease_time), cursor_y);
 }
 
-void cmd_dhcp(char *args, int *cursor_y) {
-    if (strcmp(args, "status") == 0) {
+void cmd_dhcp(char *args, int *cursor_y)
+{
+    if (strcmp(args, "status") == 0)
+    {
         const net_lease_t *lease = net_get_lease();
-        if (lease == 0 || !lease->valid) {
+        if (lease == 0 || !lease->valid)
+        {
             println("dhcp: no lease. Run 'dhcp' first.", RED, 0, cursor_y);
-        } else {
+        }
+        else
+        {
             println("DHCP lease", YELLOW, 0, cursor_y);
             print_lease(lease, cursor_y);
         }
@@ -57,14 +68,16 @@ void cmd_dhcp(char *args, int *cursor_y) {
     }
 
     if (args[0] != '\0' && strcmp(args, "renew") != 0 &&
-        strcmp(args, "-r") != 0) {
+        strcmp(args, "-r") != 0)
+    {
         println("Usage: dhcp [renew|status]", RED, 0, cursor_y);
         return;
     }
 
     println("dhcp: scanning for a supported Ethernet controller...", WHITE, 0, cursor_y);
 
-    if (!net_init()) {
+    if (!net_init())
+    {
         println("dhcp: no supported NIC found (Intel e1000 or Realtek RTL8139).", RED, 0, cursor_y);
         return;
     }
@@ -84,12 +97,17 @@ void cmd_dhcp(char *args, int *cursor_y) {
 
     net_lease_t lease;
     int result = net_dhcp(&lease);
-    if (result == 1) {
+    if (result == 1)
+    {
         println("dhcp: lease acquired.", GREEN, 0, cursor_y);
         print_lease(&lease, cursor_y);
-    } else if (result == NET_ERR_NO_DEVICE) {
+    }
+    else if (result == NET_ERR_NO_DEVICE)
+    {
         println("dhcp: no supported network device.", RED, 0, cursor_y);
-    } else {
+    }
+    else
+    {
         println("dhcp: no response from a DHCP server (timeout).", RED, 0, cursor_y);
     }
 }

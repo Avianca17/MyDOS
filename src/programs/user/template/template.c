@@ -5,10 +5,11 @@
 */
 
 #include <lib/user_api.h> // Include this for println, print, and more stuff ( MOST IMPORTANT!! )
-#include <mydos.h> // Include this for more stuff, like colors!
+#include <mydos.h>        // Include this for more stuff, like colors!
 
 // This is where the program begins
-int main(int argc, char **argv, const mydos_user_api_t *api) {
+int main(int argc, char **argv, const mydos_user_api_t *api)
+{
     // To print something, you just do:
     api->println("Hello, World!", WHITE);
 
@@ -29,15 +30,20 @@ int main(int argc, char **argv, const mydos_user_api_t *api) {
         Using "=" assigns the returned key to "key", and "while (... == 0)" keeps looping
         until a non-zero key arrives.
     */
-    while ( ( key = api->getchar() ) == 0) {}
+    while ((key = api->getchar()) == 0)
+    {
+    }
 
     /*
         Now we can check!
         We can do this via if-statements, like this:
     */
-    if (key == '4') { // Check if the input is '4'. If it is, do this:
+    if (key == '4')
+    { // Check if the input is '4'. If it is, do this:
         api->println("You entered the number 4!", WHITE);
-    } else { // If it isn't '4', do this:
+    }
+    else
+    { // If it isn't '4', do this:
         api->println("You did not enter the number 4.", WHITE);
     }
 

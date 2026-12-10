@@ -6,7 +6,8 @@
 #define PCI_CLASS_NETWORK 0x02
 #define PCI_SUBCLASS_ETHERNET 0x00
 
-typedef struct pci_device {
+typedef struct pci_device
+{
     uint8_t bus;
     uint8_t device;
     uint8_t function;

@@ -36,9 +36,10 @@ extern void isr30(void);
 extern void isr31(void);
 
 static idt_entry_t idt_entries[256];
-static idt_ptr_t   idt_ptr;
+static idt_ptr_t idt_ptr;
 
-void idt_set_gate(unsigned char num, unsigned int base, unsigned short sel, unsigned char flags) {
+void idt_set_gate(unsigned char num, unsigned int base, unsigned short sel, unsigned char flags)
+{
     idt_entries[num].base_low = (base & 0xFFFF);
     idt_entries[num].base_high = (base >> 16) & 0xFFFF;
     idt_entries[num].sel = sel;
@@ -46,23 +47,24 @@ void idt_set_gate(unsigned char num, unsigned int base, unsigned short sel, unsi
     idt_entries[num].flags = flags;
 }
 
-void idt_init(void) {
+void idt_init(void)
+{
     idt_ptr.limit = (sizeof(idt_entry_t) * 256) - 1;
     idt_ptr.base = (unsigned int)&idt_entries;
 
     memset(idt_entries, 0, sizeof(idt_entry_t) * 256);
 
     // Populate CPU exception handlers 0 to 31 (0x08 = Kernel Code Segment, 0x8E = 32-bit Interrupt Gate)
-    idt_set_gate(0, (unsigned int)isr0,  0x08, 0x8E);
-    idt_set_gate(1, (unsigned int)isr1,  0x08, 0x8E);
-    idt_set_gate(2, (unsigned int)isr2,  0x08, 0x8E);
-    idt_set_gate(3, (unsigned int)isr3,  0x08, 0x8E);
-    idt_set_gate(4, (unsigned int)isr4,  0x08, 0x8E);
-    idt_set_gate(5, (unsigned int)isr5,  0x08, 0x8E);
-    idt_set_gate(6, (unsigned int)isr6,  0x08, 0x8E);
-    idt_set_gate(7, (unsigned int)isr7,  0x08, 0x8E);
-    idt_set_gate(8, (unsigned int)isr8,  0x08, 0x8E);
-    idt_set_gate(9, (unsigned int)isr9,  0x08, 0x8E);
+    idt_set_gate(0, (unsigned int)isr0, 0x08, 0x8E);
+    idt_set_gate(1, (unsigned int)isr1, 0x08, 0x8E);
+    idt_set_gate(2, (unsigned int)isr2, 0x08, 0x8E);
+    idt_set_gate(3, (unsigned int)isr3, 0x08, 0x8E);
+    idt_set_gate(4, (unsigned int)isr4, 0x08, 0x8E);
+    idt_set_gate(5, (unsigned int)isr5, 0x08, 0x8E);
+    idt_set_gate(6, (unsigned int)isr6, 0x08, 0x8E);
+    idt_set_gate(7, (unsigned int)isr7, 0x08, 0x8E);
+    idt_set_gate(8, (unsigned int)isr8, 0x08, 0x8E);
+    idt_set_gate(9, (unsigned int)isr9, 0x08, 0x8E);
     idt_set_gate(10, (unsigned int)isr10, 0x08, 0x8E);
     idt_set_gate(11, (unsigned int)isr11, 0x08, 0x8E);
     idt_set_gate(12, (unsigned int)isr12, 0x08, 0x8E);
@@ -89,8 +91,10 @@ void idt_init(void) {
     idt_flush((unsigned int)&idt_ptr);
 }
 
-void isr_handler(registers_t *regs) {
-    if (regs->int_no < 32) {
+void isr_handler(registers_t *regs)
+{
+    if (regs->int_no < 32)
+    {
         panic_exception((unsigned char)regs->int_no, regs->err_code, "Unhandled CPU Exception");
     }
 }

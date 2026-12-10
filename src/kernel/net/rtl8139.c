@@ -50,98 +50,122 @@ static uint16_t rx_offset;
 static unsigned int tx_current;
 static uint8_t tx_used[RTL_TX_COUNT];
 
-static inline void outb(uint16_t port, uint8_t value) {
+static inline void outb(uint16_t port, uint8_t value)
+{
     __asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));
 }
 
-static inline void outw(uint16_t port, uint16_t value) {
+static inline void outw(uint16_t port, uint16_t value)
+{
     __asm__ volatile("outw %0, %1" : : "a"(value), "Nd"(port));
 }
 
-static inline void outl(uint16_t port, uint32_t value) {
+static inline void outl(uint16_t port, uint32_t value)
+{
     __asm__ volatile("outl %0, %1" : : "a"(value), "Nd"(port));
 }
 
-static inline uint8_t inb(uint16_t port) {
+static inline uint8_t inb(uint16_t port)
+{
     uint8_t value;
     __asm__ volatile("inb %1, %0" : "=a"(value) : "Nd"(port));
     return value;
 }
 
-static inline uint16_t inw(uint16_t port) {
+static inline uint16_t inw(uint16_t port)
+{
     uint16_t value;
     __asm__ volatile("inw %1, %0" : "=a"(value) : "Nd"(port));
     return value;
 }
 
-static inline uint32_t inl(uint16_t port) {
+static inline uint32_t inl(uint16_t port)
+{
     uint32_t value;
     __asm__ volatile("inl %1, %0" : "=a"(value) : "Nd"(port));
     return value;
 }
 
-static inline void io_delay(void) {
+static inline void io_delay(void)
+{
     outb(0x80, 0);
 }
 
-static inline void memory_barrier(void) {
+static inline void memory_barrier(void)
+{
     __asm__ volatile("" : : : "memory");
 }
 
-static uint8_t rtl_read8(uint16_t reg) {
-    if (rtl_mmio_base != 0) {
+static uint8_t rtl_read8(uint16_t reg)
+{
+    if (rtl_mmio_base != 0)
+    {
         return *(volatile uint8_t *)(rtl_mmio_base + reg);
     }
     return inb((uint16_t)(rtl_io_base + reg));
 }
 
-static uint16_t rtl_read16(uint16_t reg) {
-    if (rtl_mmio_base != 0) {
+static uint16_t rtl_read16(uint16_t reg)
+{
+    if (rtl_mmio_base != 0)
+    {
         return *(volatile uint16_t *)(rtl_mmio_base + reg);
     }
     return inw((uint16_t)(rtl_io_base + reg));
 }
 
-static uint32_t rtl_read32(uint16_t reg) {
-    if (rtl_mmio_base != 0) {
+static uint32_t rtl_read32(uint16_t reg)
+{
+    if (rtl_mmio_base != 0)
+    {
         return *(volatile uint32_t *)(rtl_mmio_base + reg);
     }
     return inl((uint16_t)(rtl_io_base + reg));
 }
 
-static void rtl_write8(uint16_t reg, uint8_t value) {
-    if (rtl_mmio_base != 0) {
+static void rtl_write8(uint16_t reg, uint8_t value)
+{
+    if (rtl_mmio_base != 0)
+    {
         *(volatile uint8_t *)(rtl_mmio_base + reg) = value;
         return;
     }
     outb((uint16_t)(rtl_io_base + reg), value);
 }
 
-static void rtl_write16(uint16_t reg, uint16_t value) {
-    if (rtl_mmio_base != 0) {
+static void rtl_write16(uint16_t reg, uint16_t value)
+{
+    if (rtl_mmio_base != 0)
+    {
         *(volatile uint16_t *)(rtl_mmio_base + reg) = value;
         return;
     }
     outw((uint16_t)(rtl_io_base + reg), value);
 }
 
-static void rtl_write32(uint16_t reg, uint32_t value) {
-    if (rtl_mmio_base != 0) {
+static void rtl_write32(uint16_t reg, uint32_t value)
+{
+    if (rtl_mmio_base != 0)
+    {
         *(volatile uint32_t *)(rtl_mmio_base + reg) = value;
         return;
     }
     outl((uint16_t)(rtl_io_base + reg), value);
 }
 
-static int rtl8139_find(pci_device_t *pci) {
-    for (unsigned int index = 0; index < 32; index++) {
+static int rtl8139_find(pci_device_t *pci)
+{
+    for (unsigned int index = 0; index < 32; index++)
+    {
         pci_device_t candidate;
-        if (!pci_find_class(PCI_CLASS_NETWORK, PCI_SUBCLASS_ETHERNET, index, &candidate)) {
+        if (!pci_find_class(PCI_CLASS_NETWORK, PCI_SUBCLASS_ETHERNET, index, &candidate))
+        {
             break;
         }
         if (candidate.vendor_id == RTL8139_VENDOR &&
             (candidate.device_id == RTL8139_DEVICE ||
-             candidate.device_id == RTL8129_DEVICE)) {
+             candidate.device_id == RTL8129_DEVICE))
+        {
             *pci = candidate;
             return 1;
         }
@@ -150,11 +174,14 @@ static int rtl8139_find(pci_device_t *pci) {
     return 0;
 }
 
-static int rtl8139_reset(void) {
+static int rtl8139_reset(void)
+{
     rtl_write8(RTL_CR, RTL_CR_RST);
 
-    for (unsigned int i = 0; i < 1000000; i++) {
-        if (!(rtl_read8(RTL_CR) & RTL_CR_RST)) {
+    for (unsigned int i = 0; i < 1000000; i++)
+    {
+        if (!(rtl_read8(RTL_CR) & RTL_CR_RST))
+        {
             return 1;
         }
         io_delay();
@@ -163,37 +190,45 @@ static int rtl8139_reset(void) {
     return 0;
 }
 
-static void rtl8139_advance_rx(uint16_t size) {
+static void rtl8139_advance_rx(uint16_t size)
+{
     uint32_t next = (uint32_t)rx_offset + size + 4;
     next = (next + 3u) & ~3u;
     rx_offset = (uint16_t)(next % RTL_RX_RING_SIZE);
     rtl_write16(RTL_CAPR, (uint16_t)(rx_offset - 16));
 }
 
-static int rtl8139_send(const uint8_t *frame, uint16_t length) {
+static int rtl8139_send(const uint8_t *frame, uint16_t length)
+{
     if ((rtl_io_base == 0 && rtl_mmio_base == 0) || frame == 0 ||
-        length == 0 || length > RTL_TX_BUFFER_SIZE) {
+        length == 0 || length > RTL_TX_BUFFER_SIZE)
+    {
         return 0;
     }
 
     unsigned int index = tx_current;
 
-    if (tx_used[index]) {
+    if (tx_used[index])
+    {
         uint32_t status = rtl_read32((uint16_t)(RTL_TSD0 + index * 4));
-        for (unsigned int i = 0; i < 1000000; i++) {
-            if (status & RTL_TSD_FLAGS) {
+        for (unsigned int i = 0; i < 1000000; i++)
+        {
+            if (status & RTL_TSD_FLAGS)
+            {
                 break;
             }
             io_delay();
             status = rtl_read32((uint16_t)(RTL_TSD0 + index * 4));
         }
-        if (!(status & RTL_TSD_FLAGS)) {
+        if (!(status & RTL_TSD_FLAGS))
+        {
             return 0;
         }
     }
 
     memcpy(tx_buffers[index], frame, length);
-    if (length < 60) {
+    if (length < 60)
+    {
         memset(tx_buffers[index] + length, 0, 60 - length);
         length = 60;
     }
@@ -205,9 +240,11 @@ static int rtl8139_send(const uint8_t *frame, uint16_t length) {
     tx_used[index] = 1;
 
     uint32_t status = 0;
-    for (unsigned int i = 0; i < 1000000; i++) {
+    for (unsigned int i = 0; i < 1000000; i++)
+    {
         status = rtl_read32((uint16_t)(RTL_TSD0 + index * 4));
-        if (status & RTL_TSD_FLAGS) {
+        if (status & RTL_TSD_FLAGS)
+        {
             break;
         }
         io_delay();
@@ -217,13 +254,17 @@ static int rtl8139_send(const uint8_t *frame, uint16_t length) {
     return (status & RTL_TSD_STAT_OK) != 0;
 }
 
-static int rtl8139_receive(uint8_t *frame, uint16_t capacity) {
-    if ((rtl_io_base == 0 && rtl_mmio_base == 0) || frame == 0 || capacity == 0) {
+static int rtl8139_receive(uint8_t *frame, uint16_t capacity)
+{
+    if ((rtl_io_base == 0 && rtl_mmio_base == 0) || frame == 0 || capacity == 0)
+    {
         return 0;
     }
 
-    for (unsigned int attempt = 0; attempt < 16; attempt++) {
-        if (rtl_read8(RTL_CR) & RTL_CR_BUFE) {
+    for (unsigned int attempt = 0; attempt < 16; attempt++)
+    {
+        if (rtl_read8(RTL_CR) & RTL_CR_BUFE)
+        {
             return 0;
         }
 
@@ -231,7 +272,8 @@ static int rtl8139_receive(uint8_t *frame, uint16_t capacity) {
         uint16_t status = (uint16_t)(header & 0xFFFFu);
         uint16_t size = (uint16_t)(header >> 16);
 
-        if (size < 8 || size > RTL_RX_RING_SIZE) {
+        if (size < 8 || size > RTL_RX_RING_SIZE)
+        {
             rx_offset = 0;
             rtl_write16(RTL_CAPR, 0xFFF0u);
             return 0;
@@ -239,19 +281,23 @@ static int rtl8139_receive(uint8_t *frame, uint16_t capacity) {
 
         uint16_t packet_length = (uint16_t)(size - 4);
         if ((status & 0x0001u) && packet_length >= 14 &&
-            packet_length <= capacity) {
+            packet_length <= capacity)
+        {
             uint16_t start = (uint16_t)(rx_offset + 4);
-            if (start >= RTL_RX_RING_SIZE) {
+            if (start >= RTL_RX_RING_SIZE)
+            {
                 start = (uint16_t)(start - RTL_RX_RING_SIZE);
             }
 
             uint16_t first = (uint16_t)(RTL_RX_RING_SIZE - start);
-            if (first > packet_length) {
+            if (first > packet_length)
+            {
                 first = packet_length;
             }
 
             memcpy(frame, rx_ring + start, first);
-            if (packet_length > first) {
+            if (packet_length > first)
+            {
                 memcpy(frame + first, rx_ring, packet_length - first);
             }
 
@@ -265,25 +311,32 @@ static int rtl8139_receive(uint8_t *frame, uint16_t capacity) {
     return 0;
 }
 
-int rtl8139_init(net_device_t *device) {
+int rtl8139_init(net_device_t *device)
+{
     pci_device_t pci;
-    if (!rtl8139_find(&pci)) {
+    if (!rtl8139_find(&pci))
+    {
         return 0;
     }
 
-    if (!pci_enable_device(&pci, 1, 1, 1)) {
+    if (!pci_enable_device(&pci, 1, 1, 1))
+    {
         return 0;
     }
 
     int is_io = 0;
     uint32_t bar0 = pci_bar_address(&pci, 0, &is_io);
-    if (bar0 != 0 && is_io) {
+    if (bar0 != 0 && is_io)
+    {
         rtl_io_base = (uint16_t)bar0;
         rtl_mmio_base = 0;
-    } else {
+    }
+    else
+    {
         int bar_is_io = 0;
         uint32_t bar1 = pci_bar_address(&pci, 1, &bar_is_io);
-        if (bar1 == 0 || bar_is_io) {
+        if (bar1 == 0 || bar_is_io)
+        {
             return 0;
         }
         rtl_io_base = 0;
@@ -292,7 +345,8 @@ int rtl8139_init(net_device_t *device) {
 
     rtl_write8(RTL_HLTCLK, 'R');
 
-    if (!rtl8139_reset()) {
+    if (!rtl8139_reset())
+    {
         rtl_io_base = 0;
         rtl_mmio_base = 0;
         return 0;
@@ -313,13 +367,16 @@ int rtl8139_init(net_device_t *device) {
     device->mac[5] = (uint8_t)(id_high >> 8);
 
     int valid = 0;
-    for (unsigned int i = 0; i < 6; i++) {
-        if (device->mac[i] != 0x00 && device->mac[i] != 0xFF) {
+    for (unsigned int i = 0; i < 6; i++)
+    {
+        if (device->mac[i] != 0x00 && device->mac[i] != 0xFF)
+        {
             valid = 1;
         }
     }
 
-    if (!valid) {
+    if (!valid)
+    {
         device->mac[0] = 0x02;
         device->mac[1] = 0x52;
         device->mac[2] = 0x54;
@@ -328,7 +385,8 @@ int rtl8139_init(net_device_t *device) {
         device->mac[5] = pci.function;
     }
 
-    for (unsigned int i = 0; i < 6; i++) {
+    for (unsigned int i = 0; i < 6; i++)
+    {
         rtl_write8((uint16_t)(RTL_IDR0 + i), device->mac[i]);
     }
 
@@ -342,7 +400,8 @@ int rtl8139_init(net_device_t *device) {
     rtl_write32(RTL_RCR, RTL_RCR_VALUE);
     rtl_write32(RTL_TCR, RTL_TCR_VALUE);
 
-    for (unsigned int i = 0; i < RTL_TX_COUNT; i++) {
+    for (unsigned int i = 0; i < RTL_TX_COUNT; i++)
+    {
         rtl_write32((uint16_t)(RTL_TSAD0 + i * 4),
                     (uint32_t)(uintptr_t)tx_buffers[i]);
     }

@@ -1,6 +1,7 @@
 #include <cmd/cmd.h>
 
-void cmd_kp(char *args, int *cursor_y) {
+void cmd_kp(char *args, int *cursor_y)
+{
     (void)args;
     (void)cursor_y;
 

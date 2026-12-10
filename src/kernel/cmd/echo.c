@@ -1,7 +1,9 @@
 #include <cmd/cmd.h>
 
-void cmd_echo(char *args, int *cursor_y) {
-    if (args[0] == '\0') {
+void cmd_echo(char *args, int *cursor_y)
+{
+    if (args[0] == '\0')
+    {
         println("echo: echo requires some text", RED, 0, cursor_y);
         return;
     }
@@ -10,31 +12,41 @@ void cmd_echo(char *args, int *cursor_y) {
     char *text = args;
     char *color_arg = 0;
 
-    if (strncmp(args, "-c ", 3) == 0 || strncmp(args, "-c:", 3) == 0) {
+    if (strncmp(args, "-c ", 3) == 0 || strncmp(args, "-c:", 3) == 0)
+    {
         color_arg = args + 3;
-    } else if (strncmp(args, "--color ", 8) == 0 || strncmp(args, "--color:", 8) == 0) {
+    }
+    else if (strncmp(args, "--color ", 8) == 0 || strncmp(args, "--color:", 8) == 0)
+    {
         color_arg = args + 8;
     }
 
-    if (color_arg != 0) {
+    if (color_arg != 0)
+    {
         text = "";
-        for (int i = 0; color_arg[i] != '\0'; i++) {
-            if (color_arg[i] == ' ') {
+        for (int i = 0; color_arg[i] != '\0'; i++)
+        {
+            if (color_arg[i] == ' ')
+            {
                 color_arg[i] = '\0';
                 text = &color_arg[i + 1];
                 break;
             }
         }
         color = parse_color(color_arg);
-        if (color == 0xFF) {
+        if (color == 0xFF)
+        {
             println("echo: unknown color, defaulting to default color. run 'help echo' for list", RED, 0, cursor_y);
             color = WHITE;
         }
     }
 
-    if (text[0] == '\0') {
+    if (text[0] == '\0')
+    {
         println("trml: echo: echo requires text", RED, 0, cursor_y);
-    } else {
+    }
+    else
+    {
         println(text, color, 0, cursor_y);
     }
 }

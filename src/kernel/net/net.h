@@ -10,14 +10,16 @@
 #define NET_ERR_NO_LEASE -4
 #define NET_ERR_NO_ROUTE -5
 
-typedef struct net_device {
+typedef struct net_device
+{
     const char *name;
     uint8_t mac[6];
     int (*send)(const uint8_t *frame, uint16_t length);
     int (*receive)(uint8_t *frame, uint16_t capacity);
 } net_device_t;
 
-typedef struct net_lease {
+typedef struct net_lease
+{
     int valid;
     uint32_t ip;
     uint32_t netmask;
@@ -27,7 +29,8 @@ typedef struct net_lease {
     uint32_t lease_seconds;
 } net_lease_t;
 
-typedef struct net_ping_reply {
+typedef struct net_ping_reply
+{
     uint32_t address;
     uint16_t sequence;
     uint16_t bytes;

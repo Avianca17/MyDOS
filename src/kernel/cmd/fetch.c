@@ -1,7 +1,8 @@
 #include <cmd/cmd.h>
 #include <version.h>
 
-void cmd_fetch(char *args, int *cursor_y) {
+void cmd_fetch(char *args, int *cursor_y)
+{
     (void)args;
 
     char vendor[13];
@@ -14,7 +15,8 @@ void cmd_fetch(char *args, int *cursor_y) {
     itoanum(ram_mb, ram_buf);
     cmd_format_short_uptime(cmd_elapsed_uptime_seconds(), uptime_buf);
 
-    while (*cursor_y + 13 > vga_screen_height()) {
+    while (*cursor_y + 13 > vga_screen_height())
+    {
         int scroll_y = vga_screen_height();
         scroll_screen(&scroll_y);
         (*cursor_y)--;

@@ -18,7 +18,6 @@ unsigned int cmd_elapsed_uptime_seconds(void);
 void cmd_format_short_uptime(unsigned int elapsed, char *out);
 
 void cmd_help(char *args, int *cursor_y);
-void cmd_shbg(char *args, int *cursor_y);
 void cmd_clear(char *args, int *cursor_y);
 void cmd_change_theme(char *args, int *cursor_y);
 void cmd_loadkeys(char *args, int *cursor_y);
@@ -43,15 +42,12 @@ void cmd_lsdrv(char *args, int *cursor_y);
 void cmd_mkfat(char *args, int *cursor_y);
 void cmd_cd(char *args, int *cursor_y);
 void cmd_read(char *args, int *cursor_y);
-void cmd_myeditor(char *args, int *cursor_y);
-void cmd_calc(char *args, int *cursor_y);
 void cmd_pwd(char *args, int *cursor_y);
 void cmd_larry(char *args, int *cursor_y);
 void cmd_mk_mbr_part(char *args, int *cursor_y);
 void cmd_shtdwn(char *args, int *cursor_y);
 void cmd_kp(char *args, int *cursor_y);
 void cmd_rbt(char *args, int *cursor_y);
-void cmd_mpm(char *args, int *cursor_y);
 void cmd_flint(char *args, int *cursor_y);
 
 #endif

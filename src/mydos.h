@@ -108,7 +108,8 @@ void panic_code(unsigned int code, const char *message) __attribute__((noreturn)
 void panic_exception(unsigned char vector, unsigned int error_code,
                      const char *extra_msg) __attribute__((noreturn));
 
-typedef struct gdt_entry {
+typedef struct gdt_entry
+{
     unsigned short limit_low;
     unsigned short base_low;
     unsigned char base_middle;
@@ -117,14 +118,16 @@ typedef struct gdt_entry {
     unsigned char base_high;
 } __attribute__((packed)) gdt_entry_t;
 
-typedef struct gdt_ptr {
+typedef struct gdt_ptr
+{
     unsigned short limit;
     unsigned int base;
 } __attribute__((packed)) gdt_ptr_t;
 
 void gdt_init(void);
 
-typedef struct idt_entry {
+typedef struct idt_entry
+{
     unsigned short base_low;
     unsigned short sel;
     unsigned char zero;
@@ -132,12 +135,14 @@ typedef struct idt_entry {
     unsigned short base_high;
 } __attribute__((packed)) idt_entry_t;
 
-typedef struct idt_ptr {
+typedef struct idt_ptr
+{
     unsigned short limit;
     unsigned int base;
 } __attribute__((packed)) idt_ptr_t;
 
-typedef struct registers {
+typedef struct registers
+{
     unsigned int gs, fs, es, ds;
     unsigned int edi, esi, ebp, esp, ebx, edx, ecx, eax;
     unsigned int int_no, err_code;
@@ -155,10 +160,11 @@ int keyboard_load_layout(const char *layout_name);
 const char *keyboard_get_layout_name(void);
 
 #define KEYBOARD_KEY_SHIFT 0x100
-#define KEYBOARD_KEY_CTRL  0x101
-#define KEYBOARD_KEY_ALT   0x102
+#define KEYBOARD_KEY_CTRL 0x101
+#define KEYBOARD_KEY_ALT 0x102
 
-typedef struct {
+typedef struct
+{
     int key;
     int scancode;
     int pressed;
@@ -267,8 +273,6 @@ int ahci_read_multi(unsigned int disk, uint32_t sector, void *buffer,
 int ahci_write(unsigned int disk, uint32_t sector, const void *buffer);
 int ahci_flush(unsigned int disk);
 
-void myeditor(void);
-void main_calc(void);
 void installer_main(const uint8_t *payload, uint32_t payload_size);
 
 #endif

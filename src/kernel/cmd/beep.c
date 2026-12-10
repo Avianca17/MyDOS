@@ -1,6 +1,7 @@
 #include <cmd/cmd.h>
 
-void cmd_beep(char *args, int *cursor_y) {
+void cmd_beep(char *args, int *cursor_y)
+{
     (void)args;
 
     pc_speaker_beep();

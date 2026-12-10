@@ -3,7 +3,8 @@
 
 #include <stdint.h>
 
-typedef struct {
+typedef struct
+{
     uint8_t next_hop_mac[6];
     uint32_t local_ip;
     uint32_t server_ip;

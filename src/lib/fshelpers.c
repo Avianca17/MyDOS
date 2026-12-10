@@ -344,27 +344,24 @@ void mv_file(char *args, int *cursor_y) {
     char *source;
     char *destination;
     if (!parse_two_paths(args, &source, &destination)) {
-        print("Usage: mv <source> <destination>", RED, 0, *cursor_y);
+        println("Usage: mv <source> <destination>", RED, 0, cursor_y);
         return;
     }
 
     FRESULT result = move_path(source, destination);
-    if (result == FR_OK) {
-        print("mv: Path moved.", GREEN, 0, *cursor_y);
-    } else if (result == FR_NO_FILE || result == FR_NO_PATH) {
-        print("mv: Source path not found.", RED, 0, *cursor_y);
+    if (result == FR_OK) {} 
+    else if (result == FR_NO_FILE || result == FR_NO_PATH) {
+        println("mv: Source path not found.", RED, 0, cursor_y);
     } else if (result == FR_EXIST) {
-        print("mv: Destination already exists.", RED, 0, *cursor_y);
+        println("mv: Destination already exists.", RED, 0, cursor_y);
     } else if (result == FR_DENIED) {
-        print("mv: Cannot move a directory into itself.", RED, 0, *cursor_y);
+        println("mv: Cannot move a directory into itself.", RED, 0, cursor_y);
     } else {
-        print("mv: Could not move path.", RED, 0, *cursor_y);
+        println("mv: Could not move path.", RED, 0, cursor_y);
     }
 }
 
-FRESULT make_dir(const TCHAR* path) {
-    return f_mkdir(path);
-}
+FRESULT make_dir(const TCHAR* path) {return f_mkdir(path);}
 FRESULT list_files(const TCHAR *path, int *cursor_y) {
     DIR directory;
     FILINFO file_info;
@@ -376,7 +373,7 @@ FRESULT list_files(const TCHAR *path, int *cursor_y) {
         res = f_readdir(&directory, &file_info);
         if (res != FR_OK || file_info.fname[0] == '\0') {break;}
 
-        println(file_info.fname, (file_info.fattrib & AM_DIR) != 0 ? GREEN : WHITE, 0, cursor_y);
+        println(file_info.fname, (file_info.fattrib & AM_DIR) != 0 ? LIGHT_BLUE : WHITE, 0, cursor_y);
     }
 
     f_closedir(&directory);

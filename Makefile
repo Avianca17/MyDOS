@@ -15,10 +15,11 @@ QEMU ?= qemu-system-i386
 QEMU_AUDIO_ARGS ?= -audiodev pa,id=pcspk -machine pc,pcspk-audiodev=pcspk
 QEMU_BOOT_ARGS ?= -boot order=d,menu=off
 DOOM_DISK ?= doom.img
-DOOM_WAD ?= freedoom1.wad
+DOOM_DISK_FORMAT ?= $(if $(filter %.qcow2,$(DOOM_DISK)),qcow2,raw)
+DOOM_WAD ?= freedoom/freedoom1.wad
 DOOM_DISK_SIZE ?= 134217728
 comma := ,
-QEMU_AHCI_ARGS = -device ahci,id=mydos-ahci -drive if=none,id=doomdisk,file=$(DOOM_DISK),format=raw -device ide-hd,drive=doomdisk,bus=mydos-ahci.0
+QEMU_AHCI_ARGS = -device ahci,id=mydos-ahci -drive if=none,id=doomdisk,file=$(DOOM_DISK),format=$(DOOM_DISK_FORMAT) -device ide-hd,drive=doomdisk,bus=mydos-ahci.0
 QEMU_STORAGE_ARGS ?= $(if $(wildcard $(DOOM_DISK)),$(QEMU_AHCI_ARGS),)
 QEMU_NET_ARGS ?= -nic user,model=e1000
 LIMINE ?= limine
@@ -36,7 +37,7 @@ LIMINE_BOOT_FILES := $(addprefix $(LIMINE_DATA_DIR)/, \
 	limine-bios.sys limine-bios-cd.bin limine-uefi-cd.bin \
 	BOOTX64.EFI BOOTIA32.EFI)
 
-C_SOURCES := $(shell find src -type f -name '*.c' ! -path 'src/fs/littlefs/*' ! -path 'src/fs/fatfs/*' ! -path 'src/programs/user/*' | sort) \
+C_SOURCES := $(shell find src -type f -name '*.c' ! -path 'src/fs/littlefs/*' ! -path 'src/fs/fatfs/*' ! -path 'src/programs/user/*' ! -path 'src/programs/calc/*' ! -path 'src/programs/myeditor/*' | sort) \
      src/fs/fatfs/source/ff.c src/fs/fatfs/source/diskio.c src/fs/fatfs/source/ffunicode.c
 ASM_SOURCES := $(shell find src -type f -name '*.asm' | sort)
 LINKER_SCRIPT := linker.ld
@@ -92,9 +93,11 @@ $(ISO_IMAGE): Makefile $(KERNEL) iso/limine.conf iso/limine-installed.conf image
 	trap 'chmod -R u+w "$$tmpdir"; rm -rf "$$tmpdir"' EXIT; \
 	root="$$tmpdir/iso"; package="$$tmpdir/package"; \
 	mkdir -p "$$root/boot/limine" "$$root/EFI/BOOT" "$$root/mydos" \
-		"$$package/boot/limine" "$$package/EFI/BOOT"; \
+		"$$root/usr/share/licenses/mydos" "$$package/boot/limine" \
+		"$$package/EFI/BOOT" "$$package/usr/share/licenses/mydos"; \
 	cp "$(KERNEL)" "$$root/mydos/mydoskernel.bin"; \
-	cp src/kernel/drivers/Spleen-LICENSE.txt "$$root/Spleen-LICENSE.txt"; \
+	cp src/kernel/drivers/Spleen-LICENSE.txt \
+		"$$root/usr/share/licenses/mydos/Spleen-LICENSE.txt"; \
 	cp image.png "$$root/boot/limine/background.png"; \
 	cp iso/limine.conf "$$root/limine.conf"; \
 	cp "$(LIMINE_DATA_DIR)/limine-bios.sys" "$$root/boot/limine/limine-bios.sys"; \
@@ -116,7 +119,8 @@ $(ISO_IMAGE): Makefile $(KERNEL) iso/limine.conf iso/limine-installed.conf image
 		bs=512 skip=8 count=55 status=none; \
 	mkdir -p "$$package/boot/limine" "$$package/EFI/BOOT"; \
 	cp "$(KERNEL)" "$$package/boot/limine/mydoskernel.bin"; \
-	cp src/kernel/drivers/Spleen-LICENSE.txt "$$package/Spleen-LICENSE.txt"; \
+	cp src/kernel/drivers/Spleen-LICENSE.txt \
+		"$$package/usr/share/licenses/mydos/Spleen-LICENSE.txt"; \
 	cp image.png "$$package/boot/limine/background.png"; \
 	cp iso/limine-installed.conf "$$package/limine.conf"; \
 	cp iso/limine-installed.conf "$$package/boot/limine/limine.conf"; \
@@ -124,7 +128,8 @@ $(ISO_IMAGE): Makefile $(KERNEL) iso/limine.conf iso/limine-installed.conf image
 	cp "$(LIMINE_DATA_DIR)/BOOTX64.EFI" "$$package/EFI/BOOT/BOOTX64.EFI"; \
 	cp "$(LIMINE_DATA_DIR)/BOOTIA32.EFI" "$$package/EFI/BOOT/BOOTIA32.EFI"; \
 	$(TAR) -cf "$$root/mydos/install.tar" -C "$$package" \
-		Spleen-LICENSE.txt limine.conf boot/limine/limine.conf boot/limine/limine-bios.sys \
+		usr/share/licenses/mydos/Spleen-LICENSE.txt limine.conf \
+		boot/limine/limine.conf boot/limine/limine-bios.sys \
 		boot/limine/limine-bios-mbr.bin boot/limine/limine-bios-stage2.bin \
 		boot/limine/mydoskernel.bin boot/limine/background.png EFI/BOOT/BOOTX64.EFI EFI/BOOT/BOOTIA32.EFI; \
 	$(XORRISO) -as mkisofs -R -r -J \

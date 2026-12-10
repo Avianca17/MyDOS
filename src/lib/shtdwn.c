@@ -1,6 +1,7 @@
 #include <mydos.h>
 
-void shutdown(void) {
+void shutdown(void)
+{
     __asm__ volatile("cli");
 
     clear_screen();
@@ -11,8 +12,9 @@ void shutdown(void) {
                      : "a"((unsigned short)0x2000),
                        "Nd"((unsigned short)0x604));
 
-    for (;;) {
-        print("Something went wrong while shutting down. Please shut down manually.", RED, 0, 0);
+    for (;;)
+    {
+        print("Sorry, but something went wrong while shutting down. Please hold the power button until the screen goes black :(", RED, 1, 1);
         __asm__ volatile("hlt");
     }
 }

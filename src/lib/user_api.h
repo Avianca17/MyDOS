@@ -17,6 +17,8 @@ typedef int32_t (*mydos_file_write_fn)(void *file, const void *buffer,
                                        uint32_t length);
 typedef int32_t (*mydos_file_seek_fn)(void *file, int32_t offset, int origin);
 typedef int (*mydos_file_close_fn)(void *file);
+typedef void (*mydos_move_cursor_fn)(int x, int y);
+typedef void (*mydos_scroll_region_fn)(int first_row, int last_row, int rows);
 
 #define MYDOS_FILE_READ 0x01u
 #define MYDOS_FILE_WRITE 0x02u
@@ -27,7 +29,8 @@ typedef int (*mydos_file_close_fn)(void *file);
 #define MYDOS_SEEK_CUR 1
 #define MYDOS_SEEK_END 2
 
-typedef struct {
+typedef struct
+{
     uint32_t version;
     mydos_print_fn print;
     mydos_scroll_fn scroll;
@@ -46,6 +49,8 @@ typedef struct {
     mydos_file_write_fn file_write;
     mydos_file_seek_fn file_seek;
     mydos_file_close_fn file_close;
+    mydos_move_cursor_fn move_cursor;
+    mydos_scroll_region_fn scroll_region;
 } mydos_user_api_t;
 
 typedef int (*mydos_user_entry_t)(int argc, char **argv, const mydos_user_api_t *api);

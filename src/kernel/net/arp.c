@@ -6,13 +6,15 @@
 #define ARP_REQUEST 1u
 #define ARP_REPLY 2u
 
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
     uint8_t destination[6];
     uint8_t source[6];
     uint16_t type;
 } ethernet_header_t;
 
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
     uint16_t hardware_type;
     uint16_t protocol_type;
     uint8_t hardware_length;
@@ -27,20 +29,24 @@ typedef struct __attribute__((packed)) {
 static uint8_t arp_frame[NET_MAX_FRAME];
 static uint8_t arp_receive[NET_MAX_FRAME];
 
-static uint16_t byte_swap16(uint16_t value) {
+static uint16_t byte_swap16(uint16_t value)
+{
     return (uint16_t)((value << 8) | (value >> 8));
 }
 
-static unsigned int elapsed_seconds(unsigned int start) {
+static unsigned int elapsed_seconds(unsigned int start)
+{
     unsigned int now = bcdtb(rtc_read(0x00));
-    if (now >= start) {
+    if (now >= start)
+    {
         return now - start;
     }
     return 60u - start + now;
 }
 
 static int arp_send_request(uint32_t address, const net_device_t *device,
-                            const net_lease_t *lease) {
+                            const net_lease_t *lease)
+{
     memset(arp_frame, 0, sizeof(arp_frame));
 
     ethernet_header_t *ethernet = (ethernet_header_t *)(void *)arp_frame;
@@ -67,14 +73,17 @@ static int arp_send_request(uint32_t address, const net_device_t *device,
 
 static int arp_parse(const uint8_t *frame, int length, uint32_t address,
                      const net_device_t *device, const net_lease_t *lease,
-                     uint8_t mac[6]) {
-    if (length < (int)(sizeof(ethernet_header_t) + sizeof(arp_packet_t))) {
+                     uint8_t mac[6])
+{
+    if (length < (int)(sizeof(ethernet_header_t) + sizeof(arp_packet_t)))
+    {
         return 0;
     }
 
     const ethernet_header_t *ethernet =
         (const ethernet_header_t *)(const void *)frame;
-    if (ethernet->type != byte_swap16(ETHERTYPE_ARP)) {
+    if (ethernet->type != byte_swap16(ETHERTYPE_ARP))
+    {
         return 0;
     }
 
@@ -87,7 +96,8 @@ static int arp_parse(const uint8_t *frame, int length, uint32_t address,
         arp->operation != byte_swap16(ARP_REPLY) ||
         arp->sender_address != address ||
         arp->target_address != lease->ip ||
-        memcmp(arp->target_hardware, device->mac, 6) != 0) {
+        memcmp(arp->target_hardware, device->mac, 6) != 0)
+    {
         return 0;
     }
 
@@ -96,33 +106,41 @@ static int arp_parse(const uint8_t *frame, int length, uint32_t address,
 }
 
 int net_arp_resolve(uint32_t address, uint8_t mac[6],
-                    unsigned int timeout_seconds) {
+                    unsigned int timeout_seconds)
+{
     const net_lease_t *lease = net_get_lease();
     const net_device_t *device = net_device();
 
-    if (address == 0 || mac == 0) {
+    if (address == 0 || mac == 0)
+    {
         return NET_ERR_INVALID;
     }
-    if (lease == 0 || !lease->valid) {
+    if (lease == 0 || !lease->valid)
+    {
         return NET_ERR_NO_LEASE;
     }
-    if (device == 0 || !net_init()) {
+    if (device == 0 || !net_init())
+    {
         return NET_ERR_NO_DEVICE;
     }
 
-    if (!arp_send_request(address, device, lease)) {
+    if (!arp_send_request(address, device, lease))
+    {
         return NET_ERR_INVALID;
     }
 
     unsigned int start = bcdtb(rtc_read(0x00));
-    for (;;) {
+    for (;;)
+    {
         int length = net_receive(arp_receive, sizeof(arp_receive));
         if (length > 0 &&
-            arp_parse(arp_receive, length, address, device, lease, mac)) {
+            arp_parse(arp_receive, length, address, device, lease, mac))
+        {
             return 1;
         }
 
-        if (elapsed_seconds(start) >= timeout_seconds) {
+        if (elapsed_seconds(start) >= timeout_seconds)
+        {
             return NET_ERR_TIMEOUT;
         }
     }
