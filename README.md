@@ -25,6 +25,9 @@ These do not currently work on the tested hardware:
 - DOOM
 - Shutdown
 
+tiny note: unfortunately, unlike other DOSes, this needs at least 128MB of ram to even boot! 128!!! im working on decreasing that number right now though.
+
+
 ## Download
 
 Prebuilt ISO releases are available on the
