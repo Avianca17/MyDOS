@@ -5,6 +5,7 @@ assembly. It boots with Limine on both BIOS and UEFI systems and is designed
 to run in emulators such as QEMU, VirtualBox, VMware, and 86Box.
 
 ![MyDOS](img/readme/readmeimg.png)
+![A quick fetch](img/readme/fetch.png)
 
 ## Get MyDOS
 
