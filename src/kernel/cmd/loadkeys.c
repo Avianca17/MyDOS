@@ -14,6 +14,7 @@ void cmd_loadkeys(char *args, int *cursor_y)
     }
     else if (keyboard_load_layout(args))
     {
+        fs_write_text_file("/etc/keyboard", args);
         print("Keyboard layout: ", WHITE, 0, *cursor_y);
         println(keyboard_get_layout_name(), GREEN, 19, cursor_y);
     }

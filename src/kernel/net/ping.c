@@ -52,11 +52,6 @@ static uint8_t ping_frame[NET_MAX_FRAME];
 static uint8_t ping_receive[NET_MAX_FRAME];
 static uint16_t ping_identifier;
 
-static void outb(uint16_t port, uint8_t value)
-{
-    __asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));
-}
-
 static uint16_t byte_swap16(uint16_t value)
 {
     return (uint16_t)((value << 8) | (value >> 8));

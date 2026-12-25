@@ -8,8 +8,8 @@
 #ifndef FLINT_INDEX_URL
 #define FLINT_INDEX_URL "http://mydos-pkgs.duckdns.org/packages.txt"
 #endif
-#define FLINT_INDEX_PATH "flint/packages.txt"
-#define FLINT_PKG_DIR "flint/packages"
+#define FLINT_INDEX_PATH "/flint/packages.txt"
+#define FLINT_PKG_DIR "/flint/packages"
 #define FLINT_LINE_MAX 320
 #define FLINT_NAME_MAX 64
 #define FLINT_VERSION_MAX 64
@@ -197,7 +197,7 @@ static void flint_line(const char *text, unsigned char color, int *cursor_y)
 // Create Flint directories.
 static int flint_ensure_dirs(void)
 {
-    FRESULT result = f_mkdir("flint");
+    FRESULT result = f_mkdir("/flint");
     if (result != FR_OK && result != FR_EXIST)
     {
         return 0;
@@ -275,7 +275,8 @@ static void flint_help(int *cursor_y)
     flint_line("      uninstall <name>        remove an installed package", LIGHT_GREY, cursor_y);
     flint_line("      fetch   <url> <dest>    download any plain HTTP URL", LIGHT_GREY, cursor_y);
     flint_line("      source                  show package source URL", LIGHT_GREY, cursor_y);
-    flint_line("Package executables are installed in usr/bin.", WHITE, cursor_y);
+    flint_line("      pkg-clean               wipe remaining package archives", LIGHT_GREY, cursor_y);
+    flint_line("Package executables are installed in /usr/bin.", WHITE, cursor_y);
 }
 
 // Download the package index.
@@ -289,7 +290,7 @@ static void flint_sync(int *cursor_y)
     flint_line("flint: syncing package index...", WHITE, cursor_y);
     if (net_http_get_file(FLINT_INDEX_URL, FLINT_INDEX_PATH, cursor_y))
     {
-        flint_line("flint: index saved to flint/packages.txt", WHITE, cursor_y);
+        flint_line("flint: index saved to /flint/packages.txt", WHITE, cursor_y);
     }
     else
     {
@@ -300,7 +301,7 @@ static void flint_sync(int *cursor_y)
 // Show the index URL.
 static void flint_source(int *cursor_y)
 {
-    flint_line("flint source: " FLINT_INDEX_URL, WHITE, cursor_y);
+    flint_line(FLINT_INDEX_URL, WHITE, cursor_y);
 }
 
 // Download a URL.
@@ -335,7 +336,7 @@ static void flint_search(const char *term, int *cursor_y)
 
     char line[FLINT_LINE_MAX];
     int shown = 0;
-    flint_line("flint: matches:", WHITE, cursor_y);
+    flint_line("found matches:", WHITE, cursor_y);
     for (;;)
     {
         int read_result = flint_read_line(&file, line, sizeof(line));
@@ -513,20 +514,65 @@ static void flint_install(const char *query, int *cursor_y)
         flint_line("flint: package download failed, maybe you don't have an internet connection?", RED, cursor_y);
         return;
     }
+    flint_line("flint: download complete", WHITE, cursor_y);
+    flint_line("flint: installing package...", WHITE, cursor_y);
 
     char executable[64];
-    int installed = pkg_install_gpkg(destination, executable, sizeof(executable));
-    if (installed <= 0)
+    pkg_install_result_t install_result =
+        pkg_install_gpkg(destination, executable, sizeof(executable));
+    if (install_result == PKG_INSTALL_PARTIAL)
     {
-        flint_line("flint: could not install package!", RED, cursor_y);
+        flint_line("flint: package installed partially; some files could not be written",
+                   RED, cursor_y);
+    }
+    else if (install_result != PKG_INSTALL_OK)
+    {
+        switch (install_result)
+        {
+        case PKG_INSTALL_OPEN_FAILED:
+            flint_line("flint: could not open downloaded archive", RED, cursor_y);
+            break;
+        case PKG_INSTALL_TOO_LARGE:
+            flint_line("flint: downloaded archive exceeds size limit", RED, cursor_y);
+            break;
+        case PKG_INSTALL_READ_FAILED:
+            flint_line("flint: could not read downloaded archive", RED, cursor_y);
+            break;
+        case PKG_INSTALL_EMPTY:
+            flint_line("flint: downloaded archive is empty", RED, cursor_y);
+            break;
+        case PKG_INSTALL_INVALID_ARCHIVE:
+            flint_line("flint: downloaded archive has an invalid tar header", RED, cursor_y);
+            break;
+        case PKG_INSTALL_MISSING_IMAGE:
+            flint_line("flint: downloaded archive does not contain image.tar.zst", RED, cursor_y);
+            break;
+        case PKG_INSTALL_DECOMPRESS_FAILED:
+            flint_line("flint: could not decompress image.tar.zst", RED, cursor_y);
+            break;
+        case PKG_INSTALL_INVALID_IMAGE:
+            flint_line("flint: decompressed image is not a valid tar archive", RED, cursor_y);
+            break;
+        case PKG_INSTALL_NO_FILES:
+            flint_line("flint: package image contains no files", RED, cursor_y);
+            break;
+        case PKG_INSTALL_WRITE_FAILED:
+            flint_line("flint: could not write package files", RED, cursor_y);
+            break;
+        default:
+            flint_line("flint: package installation failed", RED, cursor_y);
+            break;
+        }
         return;
     }
-
-    flint_line("flint: installed files from downloaded package", WHITE, cursor_y);
+    else
+    {
+        flint_line("flint: installed files from downloaded package",
+                   WHITE, cursor_y);
+    }
     if (executable[0] != '\0')
     {
-        flint_line("flint: run ", WHITE, cursor_y);
-        print(executable, LIGHT_GREY, 11, *cursor_y - 1);
+        return;
     }
 }
 
@@ -539,11 +585,11 @@ static void flint_uninstall(const char *name, int *cursor_y)
         return;
     }
 
-    char executable_path[sizeof("usr/bin/") + FLINT_NAME_MAX + sizeof(".elf")];
-    char legacy_executable_path[sizeof("bin/") + FLINT_NAME_MAX + sizeof(".elf")];
+    char executable_path[sizeof("/usr/bin/") + FLINT_NAME_MAX + sizeof(".elf")];
+    char legacy_executable_path[sizeof("/bin/") + FLINT_NAME_MAX + sizeof(".elf")];
     char archive_path[FLINT_ARCHIVE_PATH_MAX];
-    const char executable_prefix[] = "usr/bin/";
-    const char legacy_prefix[] = "bin/";
+    const char executable_prefix[] = "/usr/bin/";
+    const char legacy_prefix[] = "/bin/";
     const char bin_suffix[] = ".elf";
     const char package_prefix[] = FLINT_PKG_DIR "/";
     const char package_suffix[] = ".gpkg.tar";
@@ -593,7 +639,7 @@ static void flint_uninstall(const char *name, int *cursor_y)
         flint_line("flint: no installed executable or cached archive found", RED, cursor_y);
         return;
     }
-    flint_line("flint: package executable(s) and cached archive removed", WHITE, cursor_y);
+    flint_line("flint: package has been uninstalled", WHITE, cursor_y);
 }
 
 // Run the flint command.
@@ -601,6 +647,7 @@ void cmd_flint(char *args, int *cursor_y)
 {
     char *input = args;
     char *command = cmd_next_token(&input);
+    char *value = cmd_next_token(&input);
 
     if (command == 0 || strcmp(command, "help") == 0)
     {
@@ -622,12 +669,6 @@ void cmd_flint(char *args, int *cursor_y)
         flint_fetch(&input, cursor_y);
         return;
     }
-    char *value = cmd_next_token(&input);
-    if (value == 0)
-    {
-        flint_line("Usage: flint <sync|search|info|install|uninstall/remove|fetch|source>", WHITE, cursor_y);
-        return;
-    }
     if (strcmp(command, "search") == 0)
     {
         flint_search(value, cursor_y);
@@ -636,7 +677,7 @@ void cmd_flint(char *args, int *cursor_y)
     {
         flint_info(value, cursor_y);
     }
-    else if (strcmp(command, "install") == 0)
+    else if (strcmp(command, "install") == 0 || strcmp(command, "add") == 0)
     {
         flint_install(value, cursor_y);
     }
@@ -644,8 +685,29 @@ void cmd_flint(char *args, int *cursor_y)
     {
         flint_uninstall(value, cursor_y);
     }
-    else
+    if (strcmp(command, "pkg-clean") == 0)
     {
-        flint_line("flint: unknown subcommand", WHITE, cursor_y);
+        FRESULT result = rm_recursive("/flint/packages");
+        if (result != FR_OK && result != FR_NO_PATH)
+        {
+            flint_line("flint: could not wipe package archives", RED, cursor_y);
+            return;
+        }
+
+        result = make_dir("/flint/packages");
+        if (result != FR_OK && result != FR_EXIST)
+        {
+            flint_line("flint: could not recreate package directory", RED, cursor_y);
+            return;
+        }
+
+        println("flint: package archives wiped", WHITE, 0, cursor_y);
+        return;
+    }
+
+    if (value == 0)
+    {
+        flint_line("Usage: flint < sync | search | info | install/add | uninstall/remove | fetch | source | pkg-clean >", WHITE, cursor_y);
+        return;
     }
 }

@@ -1,10 +1,5 @@
 #include <mydos.h>
 
-static inline void outb(unsigned short port, unsigned char value)
-{
-    __asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));
-}
-
 unsigned char rtc_read(unsigned char reg)
 {
     outb(0x70, reg);

@@ -1,3 +1,7 @@
+;
+; File: interrupts.asm
+; Contains interrupts assembly routines used by interrupts.
+;
 bits 32
 
 section .note.GNU-stack noalloc noexec nowrite progbits

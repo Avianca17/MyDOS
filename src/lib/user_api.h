@@ -9,12 +9,19 @@ typedef void (*mydos_scroll_fn)(int *cursor_y);
 typedef int (*mydos_getchar_fn)(void);
 typedef int (*mydos_get_time_fn)(uint8_t *hour, uint8_t *minute, uint8_t *second);
 typedef int (*mydos_poll_key_fn)(void);
+typedef void (*mydos_wait_ms_fn)(uint32_t ms);
+typedef void (*mydos_clear_screen_fn)(void);
+typedef void (*mydos_beep_fn)(void);
+typedef void (*mydos_print_logo_at_fn)(int x, int y);
+typedef int (*mydos_get_date_fn)(uint8_t *day, uint8_t *month, uint8_t *year);
+typedef uint32_t (*mydos_get_uptime_seconds_fn)(void);
+typedef uint32_t (*mydos_get_total_ram_mb_fn)(void);
+typedef const char *(*mydos_get_text_fn)(void);
 typedef void *(*mydos_heap_alloc_fn)(uint32_t size);
 typedef void (*mydos_heap_free_fn)(void *pointer);
 typedef void *(*mydos_file_open_fn)(const char *path, uint32_t flags);
 typedef int32_t (*mydos_file_read_fn)(void *file, void *buffer, uint32_t length);
-typedef int32_t (*mydos_file_write_fn)(void *file, const void *buffer,
-                                       uint32_t length);
+typedef int32_t (*mydos_file_write_fn)(void *file, const void *buffer, uint32_t length);
 typedef int32_t (*mydos_file_seek_fn)(void *file, int32_t offset, int origin);
 typedef int (*mydos_file_close_fn)(void *file);
 typedef void (*mydos_move_cursor_fn)(int x, int y);
@@ -51,6 +58,15 @@ typedef struct
     mydos_file_close_fn file_close;
     mydos_move_cursor_fn move_cursor;
     mydos_scroll_region_fn scroll_region;
+    mydos_wait_ms_fn wait_ms;
+    mydos_clear_screen_fn clear_screen;
+    mydos_beep_fn beep;
+    mydos_print_logo_at_fn print_logo_at;
+    mydos_get_date_fn get_date;
+    mydos_get_uptime_seconds_fn get_uptime_seconds;
+    mydos_get_total_ram_mb_fn get_total_ram_mb;
+    mydos_get_text_fn get_username;
+    mydos_get_text_fn get_hostname;
 } mydos_user_api_t;
 
 typedef int (*mydos_user_entry_t)(int argc, char **argv, const mydos_user_api_t *api);

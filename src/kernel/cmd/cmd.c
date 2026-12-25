@@ -11,21 +11,16 @@ typedef struct cmd_entry
 static unsigned int multiboot_mbi;
 
 static const cmd_entry_t commands[] = {
-    {"beep", NULL, NULL, cmd_beep},
     {"cd", "Set-Location", NULL, cmd_cd},
     {"change-theme", NULL, NULL, cmd_change_theme},
-    {"clear", "cls", "Clear-Host", cmd_clear},
     {"cp", "copy", "Copy-Item", cmd_cp},
-    {"date", NULL, NULL, cmd_date},
     {"dhcp", "dhcpcd", NULL, cmd_dhcp},
-    {"doom", NULL, NULL, cmd_doom},
-    {"echo", NULL, NULL, cmd_echo},
-    {"fetch", NULL, NULL, cmd_fetch},
+    //{"doom", NULL, NULL, cmd_doom},
     {"flint", NULL, NULL, cmd_flint},
-    {"help", NULL, NULL, cmd_help},
     {"kp", "panic", "kernel-panic", cmd_kp},
     {"larry", NULL, NULL, cmd_larry},
     {"loadkeys", NULL, NULL, cmd_loadkeys},
+    {"mascot", NULL, NULL, cmd_mascot},
     {"ls", "Get-ChildItem", "dir", cmd_ls},
     {"lsdrv", "lsblk", "Get-Drive", cmd_lsdrv},
     {"mk-mbr-part", "mk-mbr", NULL, cmd_mk_mbr_part},
@@ -39,10 +34,9 @@ static const cmd_entry_t commands[] = {
     {"read", "cat", "Get-Content", cmd_read},
     {"rm", "remove", "Remove-Item", cmd_rm},
     {"set", "export", NULL, cmd_set},
-    {"shlogo", NULL, NULL, cmd_shlogo},
     {"shtdwn", "poweroff", "shutdown", cmd_shtdwn},
     {"tree", NULL, NULL, cmd_tree},
-    {"uptime", NULL, NULL, cmd_uptime}};
+};
 
 void cmd_set_mbi(unsigned int mbi)
 {
@@ -76,6 +70,68 @@ int cmd_run(const char *name, char *args, int *cursor_y)
     }
 
     return 0;
+}
+
+static int command_prefix_matches(const char *candidate, const char *prefix)
+{
+    while (*prefix != '\0')
+    {
+        char left = *candidate++;
+        char right = *prefix++;
+        if (left >= 'A' && left <= 'Z') left = (char)(left - 'A' + 'a');
+        if (right >= 'A' && right <= 'Z') right = (char)(right - 'A' + 'a');
+        if (left != right)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static void command_merge_match(const char *candidate, char *out,
+                                unsigned int capacity, unsigned int *matches)
+{
+    unsigned int length = 0;
+    while (candidate[length] != '\0') length++;
+    if (*matches == 0)
+    {
+        unsigned int copy = length < capacity - 1 ? length : capacity - 1;
+        memcpy(out, candidate, copy);
+        out[copy] = '\0';
+    }
+    else
+    {
+        unsigned int common = 0;
+        while (out[common] != '\0' && candidate[common] != '\0' &&
+               out[common] == candidate[common])
+        {
+            common++;
+        }
+        out[common] = '\0';
+    }
+    (*matches)++;
+}
+
+unsigned int cmd_complete(const char *prefix, char *out, unsigned int capacity)
+{
+    unsigned int matches = 0;
+    if (prefix == 0 || out == 0 || capacity == 0)
+    {
+        return 0;
+    }
+    out[0] = '\0';
+    for (unsigned int i = 0; i < sizeof(commands) / sizeof(commands[0]); i++)
+    {
+        const char *names[] = {commands[i].name, commands[i].alias, commands[i].alias2};
+        for (unsigned int j = 0; j < sizeof(names) / sizeof(names[0]); j++)
+        {
+            if (names[j] != 0 && command_prefix_matches(names[j], prefix))
+            {
+                command_merge_match(names[j], out, capacity, &matches);
+            }
+        }
+    }
+    return matches;
 }
 
 char *cmd_next_token(char **input)

@@ -1,3 +1,7 @@
+;
+; File: gdt_flush.asm
+; Contains gdt flush assembly routines used by gdt.
+;
 bits 32
 
 global gdt_flush

@@ -53,6 +53,28 @@ void *memcpy(void *destination, const void *source, unsigned int count)
     return destination;
 }
 
+void *memmove(void *destination, const void *source, unsigned int count)
+{
+    unsigned char *output = (unsigned char *)destination;
+    const unsigned char *input = (const unsigned char *)source;
+
+    if ((uintptr_t)output > (uintptr_t)input &&
+        (uintptr_t)output - (uintptr_t)input < count)
+    {
+        output += count;
+        input += count;
+        while (count-- != 0u)
+            *--output = *--input;
+    }
+    else
+    {
+        while (count-- != 0u)
+            *output++ = *input++;
+    }
+
+    return destination;
+}
+
 int memcmp(const void *first, const void *second, unsigned int count)
 {
     const unsigned char *left = (const unsigned char *)first;

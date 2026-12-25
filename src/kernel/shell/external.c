@@ -8,8 +8,7 @@
 #define EXTERNAL_MAX_ARGS 16
 #define EXTERNAL_PATH_MAX 192
 
-static int external_append(char *out, uint32_t capacity, uint32_t *position,
-                           const char *text)
+static int external_append(char *out, uint32_t capacity, uint32_t *position, const char *text)
 {
     while (*text != '\0')
     {
@@ -113,10 +112,111 @@ static int external_find(const char *name, char *out, uint32_t capacity)
     return 0;
 }
 
+static int external_prefix_matches(const char *candidate, const char *prefix)
+{
+    while (*prefix != '\0')
+    {
+        char left = *candidate++;
+        char right = *prefix++;
+        if (left >= 'A' && left <= 'Z') left = (char)(left - 'A' + 'a');
+        if (right >= 'A' && right <= 'Z') right = (char)(right - 'A' + 'a');
+        if (left != right) return 0;
+    }
+    return 1;
+}
+
+static void external_add_completion(const char *candidate, char *out,
+                                    unsigned int capacity, unsigned int *matches)
+{
+    if (*matches == 0)
+    {
+        unsigned int i = 0;
+        while (candidate[i] != '\0' && i + 1 < capacity)
+        {
+            out[i] = candidate[i];
+            i++;
+        }
+        out[i] = '\0';
+    }
+    else
+    {
+        unsigned int i = 0;
+        while (out[i] != '\0' && candidate[i] != '\0' && out[i] == candidate[i]) i++;
+        out[i] = '\0';
+    }
+    (*matches)++;
+}
+
+unsigned int shell_complete_external(const char *prefix, char *out, unsigned int capacity)
+{
+    unsigned int matches = 0;
+    if (prefix == 0 || out == 0 || capacity == 0) return 0;
+    out[0] = '\0';
+
+    char cwd[128];
+    char drive[4] = "0:";
+    if (f_getcwd(cwd, sizeof(cwd)) == FR_OK && cwd[1] == ':')
+    {
+        drive[0] = cwd[0];
+    }
+
+    const char *path = shell_env_get_path();
+    while (*path != '\0')
+    {
+        const char *separator = strchr(path, ':');
+        uint32_t entry_length = separator != 0 ? (uint32_t)(separator - path)
+                                               : (uint32_t)strlen(path);
+        char directory[EXTERNAL_PATH_MAX];
+        if (entry_length != 0 && entry_length < 128 &&
+            external_build_path(directory, sizeof(directory), path, entry_length,
+                                drive, "", 0))
+        {
+            DIR handle;
+            if (f_opendir(&handle, directory) == FR_OK)
+            {
+                FILINFO info;
+                while (f_readdir(&handle, &info) == FR_OK && info.fname[0] != '\0')
+                {
+                    if ((info.fattrib & AM_DIR) != 0) continue;
+                    unsigned int length = (unsigned int)strlen(info.fname);
+                    if (length > 4 &&
+                        (strcmp(info.fname + length - 4, ".ELF") == 0 ||
+                         strcmp(info.fname + length - 4, ".elf") == 0))
+                    {
+                        length -= 4;
+                    }
+                    if (length == 0 || length >= EXTERNAL_PATH_MAX) continue;
+                    char candidate[EXTERNAL_PATH_MAX];
+                    memcpy(candidate, info.fname, length);
+                    candidate[length] = '\0';
+                    if (external_prefix_matches(candidate, prefix))
+                    {
+                        external_add_completion(candidate, out, capacity, &matches);
+                    }
+                }
+                f_closedir(&handle);
+            }
+        }
+        if (separator == 0) break;
+        path = separator + 1;
+    }
+    return matches;
+}
+
+static const char *external_canonical_name(const char *name)
+{
+    if (strcmp(name, "cls") == 0 || strcmp(name, "Clear-Host") == 0)
+    {
+        return "clear";
+    }
+    return name;
+}
+
 int shell_run_external(const char *name, char *args, int *cursor_y)
 {
+    const char *program_name = external_canonical_name(name);
     char path[EXTERNAL_PATH_MAX];
-    if (!external_find(name, path, sizeof(path)))
+    if (!external_find(program_name, path, sizeof(path)))
     {
         return 0;
     }
@@ -136,10 +236,9 @@ int shell_run_external(const char *name, char *args, int *cursor_y)
     }
 
     int exit_code = 0;
-    if (!elf_run(path, cmd_get_mbi(), argument_count, argv, cursor_y,
-                 &exit_code))
+    if (!elf_run(path, cmd_get_mbi(), argument_count, argv, cursor_y, &exit_code))
     {
-        external_line("shell: could not load ", RED, cursor_y);
+        external_line("trml: could not load ", RED, cursor_y);
         print(path, WHITE, 22, *cursor_y - 1);
         return 1;
     }

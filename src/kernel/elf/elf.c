@@ -2,6 +2,9 @@
 #include <elf/elf.h>
 #include <lib/user_api.h>
 #include <ff.h>
+#include <io.h>
+#include <cmd/cmd.h>
+#include <shell/env.h>
 
 #define ELF_PT_LOAD 1u
 #define ELF_MAX_PHDR 16u
@@ -20,6 +23,38 @@ static void elf_print_line(const char *message, uint8_t color)
         return;
     }
     println(message, color, 0, elf_active_cursor_y);
+}
+
+static int elf_get_date(uint8_t *day, uint8_t *month, uint8_t *year)
+{
+    if (day == 0 || month == 0 || year == 0)
+    {
+        return 0;
+    }
+    *day = bcdtb(rtc_read(0x07));
+    *month = bcdtb(rtc_read(0x08));
+    *year = bcdtb(rtc_read(0x09));
+    return 1;
+}
+
+static uint32_t elf_get_uptime_seconds(void)
+{
+    return cmd_elapsed_uptime_seconds();
+}
+
+static uint32_t elf_get_total_ram_mb(void)
+{
+    return get_total_ram_mb(cmd_get_mbi());
+}
+
+static const char *elf_get_username(void)
+{
+    return shell_env_get_username();
+}
+
+static const char *elf_get_hostname(void)
+{
+    return shell_env_get_hostname();
 }
 
 static int elf_get_time(uint8_t *hour, uint8_t *minute, uint8_t *second)
@@ -132,8 +167,7 @@ static int32_t elf_file_read(void *handle, void *buffer, uint32_t length)
     return (int32_t)bytes_read;
 }
 
-static int32_t elf_file_write(void *handle, const void *buffer,
-                              uint32_t length)
+static int32_t elf_file_write(void *handle, const void *buffer, uint32_t length)
 {
     if (handle == 0 || (buffer == 0 && length != 0) ||
         length > INT32_MAX)
@@ -412,10 +446,9 @@ int elf_run(const char *path, unsigned int mbi, int argc, char **argv,
     }
     f_close(&file);
 
-    mydos_user_entry_t entry =
-        (mydos_user_entry_t)(uintptr_t)entry_offset;
+    mydos_user_entry_t entry = (mydos_user_entry_t)(uintptr_t)entry_offset;
     const mydos_user_api_t user_api = {
-        7,
+        15,
         print,
         scrl,
         keyboard_getchar,
@@ -434,7 +467,16 @@ int elf_run(const char *path, unsigned int mbi, int argc, char **argv,
         elf_file_seek,
         elf_file_close,
         move_cursor,
-        scroll_screen_region};
+        scroll_screen_region,
+        wait,
+        clear_screen,
+        pc_speaker_beep,
+        print_logo_at,
+        elf_get_date,
+        elf_get_uptime_seconds,
+        elf_get_total_ram_mb,
+        elf_get_username,
+        elf_get_hostname};
     elf_active_cursor_y = cursor_y;
     *exit_code = entry(argc, argv, &user_api);
     elf_active_cursor_y = 0;

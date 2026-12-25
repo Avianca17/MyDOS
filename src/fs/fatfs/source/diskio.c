@@ -57,16 +57,6 @@ static DSTATUS ahci_status[AHCI_DRIVE_COUNT] = {
 };
 static unsigned char ahci_probed;
 
-static void outb(unsigned short port, unsigned char value) {
-	__asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
-}
-
-static unsigned char inb(unsigned short port) {
-	unsigned char value;
-	__asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
-	return value;
-}
-
 static unsigned short inw(unsigned short port) {
 	unsigned short value;
 	__asm__ volatile ("inw %1, %0" : "=a"(value) : "Nd"(port));

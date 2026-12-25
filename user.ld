@@ -2,7 +2,7 @@ ENTRY(main)
 
 SECTIONS
 {
-    . = 0x05000000;
+    . = 0x07500000;
 
     .text : ALIGN(4K)
     {

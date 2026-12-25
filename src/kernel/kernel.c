@@ -5,15 +5,6 @@
 #define MULTIBOOT_INFO_CMDLINE 0x00000004u
 #define MULTIBOOT_INFO_MODULES 0x00000008u
 
-// Multiboot v1 module descriptors contain [start, end), name pointer, reserved.
-typedef struct __attribute__((packed))
-{
-    uint32_t start;
-    uint32_t end;
-    uint32_t command_line;
-    uint32_t reserved;
-} multiboot_module_t;
-
 static int multiboot_installer_requested(unsigned int magic, unsigned int mbi)
 {
     if (magic != MULTIBOOT_BOOTLOADER_MAGIC || mbi == 0)
@@ -29,48 +20,6 @@ static int multiboot_installer_requested(unsigned int magic, unsigned int mbi)
     }
 
     return strcmp((const char *)(uintptr_t)info[4], "installer") == 0;
-}
-
-static int multiboot_find_installer_payload(unsigned int mbi,
-                                            const uint8_t **payload,
-                                            uint32_t *payload_size)
-{
-    // Module count and descriptor-list address are words 5 and 6.
-    const uint32_t *info = (const uint32_t *)(uintptr_t)mbi;
-    if ((info[0] & MULTIBOOT_INFO_MODULES) == 0 || info[5] == 0 || info[6] == 0)
-    {
-        return 0;
-    }
-
-    uint32_t module_count = info[5];
-    uint32_t modules_address = info[6];
-    // Refuse a count whose descriptor array would wrap the 32-bit address space.
-    if (module_count > (0xFFFFFFFFu - modules_address) / sizeof(multiboot_module_t))
-    {
-        return 0;
-    }
-
-    const multiboot_module_t *modules =
-        (const multiboot_module_t *)(uintptr_t)modules_address;
-    for (uint32_t i = 0; i < module_count; i++)
-    {
-        const multiboot_module_t *module = &modules[i];
-        if (module->command_line == 0 || module->end <= module->start)
-        {
-            continue;
-        }
-
-        const char *name = (const char *)(uintptr_t)module->command_line;
-        // GRUB puts the text after `module <file>` in this module's name field.
-        if (strcmp(name, "mydos-install") == 0)
-        {
-            *payload = (const uint8_t *)(uintptr_t)module->start;
-            *payload_size = module->end - module->start;
-            return 1;
-        }
-    }
-
-    return 0;
 }
 
 static const char *format_error_message(FRESULT result)
@@ -103,22 +52,22 @@ void KernelEntryPoint(unsigned int magic, unsigned int mbi)
     // Keep installer startup separate so it never triggers the shell's auto-format prompt.
     if (multiboot_installer_requested(magic, mbi))
     {
-        const uint8_t *payload = 0;
-        uint32_t payload_size = 0;
-        if (!multiboot_find_installer_payload(mbi, &payload, &payload_size))
+        const uint32_t *info = (const uint32_t *)(uintptr_t)mbi;
+        const mydos_boot_module_t *modules = 0;
+        uint32_t module_count = 0;
+        if ((info[0] & MULTIBOOT_INFO_MODULES) != 0 && info[5] != 0 && info[6] != 0 &&
+            info[5] <= (0xFFFFFFFFu - info[6]) / sizeof(mydos_boot_module_t))
         {
-            installer_main(0, 0);
+            module_count = info[5];
+            modules = (const mydos_boot_module_t *)(uintptr_t)info[6];
         }
-        else
-        {
-            installer_main(payload, payload_size);
-        }
+        installer_main(modules, module_count);
         return;
     }
 
     print_logo();
 
-    int cursor_y = 9;
+    int cursor_y = 7;
 
     FRESULT fs_result = fs_init();
 

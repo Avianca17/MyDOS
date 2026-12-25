@@ -1,3 +1,7 @@
+;
+; File: fpu.asm
+; Contains fpu assembly routines used by drivers.
+;
 bits 32
 
 global fpu_init

@@ -95,6 +95,6 @@ void isr_handler(registers_t *regs)
 {
     if (regs->int_no < 32)
     {
-        panic_exception((unsigned char)regs->int_no, regs->err_code, "Unhandled CPU Exception");
+        panic_exception((unsigned char)regs->int_no, regs->err_code, "Unhandled CPU Exception", regs);
     }
 }

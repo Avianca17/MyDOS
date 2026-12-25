@@ -6,6 +6,7 @@
 typedef void (*cmd_fn_t)(char *args, int *cursor_y);
 
 int cmd_run(const char *name, char *args, int *cursor_y);
+unsigned int cmd_complete(const char *prefix, char *out, unsigned int capacity);
 
 char *cmd_next_token(char **input);
 int cmd_parse_drive_root(const char *path, BYTE *volume);
@@ -17,20 +18,12 @@ void cmd_uptime_init(void);
 unsigned int cmd_elapsed_uptime_seconds(void);
 void cmd_format_short_uptime(unsigned int elapsed, char *out);
 
-void cmd_help(char *args, int *cursor_y);
-void cmd_clear(char *args, int *cursor_y);
 void cmd_change_theme(char *args, int *cursor_y);
 void cmd_loadkeys(char *args, int *cursor_y);
 void cmd_dhcp(char *args, int *cursor_y);
 void cmd_ping(char *args, int *cursor_y);
-void cmd_echo(char *args, int *cursor_y);
 void cmd_set(char *args, int *cursor_y);
-void cmd_fetch(char *args, int *cursor_y);
-void cmd_date(char *args, int *cursor_y);
-void cmd_doom(char *args, int *cursor_y);
-void cmd_uptime(char *args, int *cursor_y);
-void cmd_beep(char *args, int *cursor_y);
-void cmd_shlogo(char *args, int *cursor_y);
+// void cmd_doom(char *args, int *cursor_y);
 void cmd_mkfile(char *args, int *cursor_y);
 void cmd_cp(char *args, int *cursor_y);
 void cmd_mv(char *args, int *cursor_y);
@@ -44,6 +37,7 @@ void cmd_cd(char *args, int *cursor_y);
 void cmd_read(char *args, int *cursor_y);
 void cmd_pwd(char *args, int *cursor_y);
 void cmd_larry(char *args, int *cursor_y);
+void cmd_mascot(char *args, int *cursor_y);
 void cmd_mk_mbr_part(char *args, int *cursor_y);
 void cmd_shtdwn(char *args, int *cursor_y);
 void cmd_kp(char *args, int *cursor_y);

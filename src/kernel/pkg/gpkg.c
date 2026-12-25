@@ -2,8 +2,8 @@
 #include <ff.h>
 #include <pkg/pkg.h>
 
-#define GPKG_ARCHIVE_MAX (8u * 1024u * 1024u)
-#define GPKG_IMAGE_MAX (24u * 1024u * 1024u)
+#define GPKG_ARCHIVE_MAX (32u * 1024u * 1024u)
+#define GPKG_IMAGE_MAX (64u * 1024u * 1024u)
 #define GPKG_TAR_BLOCK 512u
 #define GPKG_PATH_MAX 192u
 
@@ -139,7 +139,7 @@ static int gpkg_suffix(const char *text, const char *suffix)
            strcmp(text + text_length - suffix_length, suffix) == 0;
 }
 
-static int gpkg_decompress_image(void)
+static pkg_install_result_t gpkg_decompress_image(void)
 {
     unsigned int offset = 0;
 
@@ -161,13 +161,13 @@ static int gpkg_decompress_image(void)
         }
         if (!gpkg_header_valid(header))
         {
-            return 0;
+            return PKG_INSTALL_INVALID_ARCHIVE;
         }
 
         unsigned int file_size;
         if (!gpkg_parse_octal(header + 124, 12, &file_size))
         {
-            return 0;
+            return PKG_INSTALL_INVALID_ARCHIVE;
         }
         unsigned int data_offset = offset + GPKG_TAR_BLOCK;
         unsigned int padded_size = (file_size + GPKG_TAR_BLOCK - 1u) &
@@ -175,21 +175,25 @@ static int gpkg_decompress_image(void)
         if (data_offset < offset ||
             padded_size > GPKG_ARCHIVE_MAX - data_offset)
         {
-            return 0;
+            return PKG_INSTALL_INVALID_ARCHIVE;
         }
 
         char name[GPKG_PATH_MAX];
         if (gpkg_tar_path(header, name, sizeof(name)) &&
             gpkg_suffix(name, "image.tar.zst"))
         {
-            return mydos_zstd_decompress(gpkg_archive + data_offset, file_size,
-                                         gpkg_image, GPKG_IMAGE_MAX,
-                                         &gpkg_image_size);
+            if (!mydos_zstd_decompress(gpkg_archive + data_offset, file_size,
+                                       gpkg_image, GPKG_IMAGE_MAX,
+                                       &gpkg_image_size))
+            {
+                return PKG_INSTALL_DECOMPRESS_FAILED;
+            }
+            return PKG_INSTALL_OK;
         }
 
         offset = data_offset + padded_size;
     }
-    return 0;
+    return PKG_INSTALL_MISSING_IMAGE;
 }
 
 static int gpkg_make_directories(const char *path)
@@ -212,6 +216,11 @@ static int gpkg_make_directories(const char *path)
             }
             char saved = directory[i];
             directory[i] = '\0';
+            if (directory[0] == '/' && directory[1] == '\0')
+            {
+                directory[i] = saved;
+                continue;
+            }
             FRESULT result = f_mkdir(directory);
             if (result != FR_OK && result != FR_EXIST)
             {
@@ -283,10 +292,10 @@ static int gpkg_map_path(const char *source, char *destination,
         const char *source;
         const char *destination;
     } executable_prefixes[] = {
-        {"usr/bin/", "usr/bin/"},
-        {"usr/sbin/", "usr/sbin/"},
-        {"bin/", "usr/bin/"},
-        {"sbin/", "usr/sbin/"}};
+        {"usr/bin/", "/usr/bin/"},
+        {"usr/sbin/", "/usr/sbin/"},
+        {"bin/", "/usr/bin/"},
+        {"sbin/", "/usr/sbin/"}};
     static const char *lib_prefixes[] = {"usr/lib/", "usr/lib32/", "lib/", "lib32/"};
 
     for (unsigned int i = 0;
@@ -317,12 +326,12 @@ static int gpkg_map_path(const char *source, char *destination,
         unsigned int prefix_length = (unsigned int)strlen(lib_prefixes[i]);
         if (strncmp(source, lib_prefixes[i], prefix_length) == 0)
         {
-            if (prefix_length + 9u + strlen(source + prefix_length) >= capacity)
+            if (9u + strlen(source + prefix_length) >= capacity)
             {
                 return 0;
             }
-            memcpy(destination, "usr/lib/", 8);
-            memcpy(destination + 8, source + prefix_length,
+            memcpy(destination, "/usr/lib/", 9);
+            memcpy(destination + 9, source + prefix_length,
                    strlen(source + prefix_length) + 1);
             return 1;
         }
@@ -330,32 +339,32 @@ static int gpkg_map_path(const char *source, char *destination,
 
     if (strncmp(source, "usr/share/", 10) == 0)
     {
-        if (10u + 11u + strlen(source + 10) >= capacity)
+        if (10u + 12u + strlen(source + 10) >= capacity)
         {
             return 0;
         }
-        memcpy(destination, "usr/share/", 10);
-        memcpy(destination + 10, source + 10, strlen(source + 10) + 1);
+        memcpy(destination, "/usr/share/", 11);
+        memcpy(destination + 11, source + 10, strlen(source + 10) + 1);
         return 1;
     }
     if (strncmp(source, "usr/", 4) == 0)
     {
-        if (4u + 4u + strlen(source + 4) >= capacity)
+        if (4u + 5u + strlen(source + 4) >= capacity)
         {
             return 0;
         }
-        memcpy(destination, "usr/", 4);
-        memcpy(destination + 4, source + 4, strlen(source + 4) + 1);
+        memcpy(destination, "/usr/", 5);
+        memcpy(destination + 5, source + 4, strlen(source + 4) + 1);
         return 1;
     }
     if (strncmp(source, "etc/", 4) == 0)
     {
-        if (4u + 4u + strlen(source + 4) >= capacity)
+        if (5u + strlen(source + 4) >= capacity)
         {
             return 0;
         }
-        memcpy(destination, "etc/", 4);
-        memcpy(destination + 4, source + 4, strlen(source + 4) + 1);
+        memcpy(destination, "/etc/", 5);
+        memcpy(destination + 5, source + 4, strlen(source + 4) + 1);
         return 1;
     }
 
@@ -387,11 +396,13 @@ static void gpkg_copy_basename(char *out, unsigned int capacity,
     out[length] = '\0';
 }
 
-static int gpkg_install_image(char *executable_path,
-                              unsigned int executable_capacity)
+static pkg_install_result_t gpkg_install_image(char *executable_path,
+                                               unsigned int executable_capacity)
 {
     unsigned int offset = 0;
     int installed = 0;
+    int entries = 0;
+    int write_failures = 0;
 
     if (executable_path != 0 && executable_capacity != 0)
     {
@@ -416,13 +427,13 @@ static int gpkg_install_image(char *executable_path,
         }
         if (!gpkg_header_valid(header))
         {
-            return 0;
+            return PKG_INSTALL_INVALID_IMAGE;
         }
 
         unsigned int file_size;
         if (!gpkg_parse_octal(header + 124, 12, &file_size))
         {
-            return 0;
+            return PKG_INSTALL_INVALID_IMAGE;
         }
         unsigned int data_offset = offset + GPKG_TAR_BLOCK;
         unsigned int padded_size = (file_size + GPKG_TAR_BLOCK - 1u) &
@@ -430,7 +441,7 @@ static int gpkg_install_image(char *executable_path,
         if (data_offset < offset || data_offset > gpkg_image_size ||
             padded_size > gpkg_image_size - data_offset)
         {
-            return 0;
+            return PKG_INSTALL_INVALID_IMAGE;
         }
 
         char name[GPKG_PATH_MAX];
@@ -445,6 +456,7 @@ static int gpkg_install_image(char *executable_path,
             }
             if (*relative != '\0')
             {
+                entries++;
                 char destination[GPKG_PATH_MAX];
                 if (gpkg_map_path(relative, destination, sizeof(destination)))
                 {
@@ -459,6 +471,10 @@ static int gpkg_install_image(char *executable_path,
                         {
                             installed++;
                         }
+                        else
+                        {
+                            write_failures++;
+                        }
                     }
                     else if (gpkg_write_file(gpkg_image + data_offset,
                                              file_size, destination))
@@ -466,20 +482,37 @@ static int gpkg_install_image(char *executable_path,
                         installed++;
                         if (executable_path != 0 && executable_capacity != 0 &&
                             executable_path[0] == '\0' &&
-                            strncmp(destination, "usr/bin/", 8) == 0)
+                            strncmp(destination, "/usr/bin/", 9) == 0)
                         {
                             gpkg_copy_basename(executable_path,
                                                executable_capacity,
                                                destination);
                         }
                     }
+                    else
+                    {
+                        write_failures++;
+                    }
+                }
+                else
+                {
+                    write_failures++;
                 }
             }
         }
 
         offset = data_offset + padded_size;
     }
-    return installed;
+    if (entries == 0)
+    {
+        return PKG_INSTALL_NO_FILES;
+    }
+    if (write_failures != 0)
+    {
+        return installed != 0 ? PKG_INSTALL_PARTIAL :
+                                PKG_INSTALL_WRITE_FAILED;
+    }
+    return PKG_INSTALL_OK;
 }
 
 int pkg_install_gpkg(const char *archive_path, char *executable_path,
@@ -488,29 +521,30 @@ int pkg_install_gpkg(const char *archive_path, char *executable_path,
     FIL file;
     if (f_open(&file, archive_path, FA_READ) != FR_OK)
     {
-        return 0;
+        return PKG_INSTALL_OPEN_FAILED;
     }
     if (f_size(&file) > GPKG_ARCHIVE_MAX)
     {
         f_close(&file);
-        return 0;
+        return PKG_INSTALL_TOO_LARGE;
     }
 
     UINT bytes_read = 0;
     if (f_read(&file, gpkg_archive, GPKG_ARCHIVE_MAX, &bytes_read) != FR_OK)
     {
         f_close(&file);
-        return 0;
+        return PKG_INSTALL_READ_FAILED;
     }
     f_close(&file);
     if (bytes_read == 0 || bytes_read > GPKG_ARCHIVE_MAX)
     {
-        return 0;
+        return PKG_INSTALL_EMPTY;
     }
 
-    if (!gpkg_decompress_image())
+    pkg_install_result_t decompression_result = gpkg_decompress_image();
+    if (decompression_result != PKG_INSTALL_OK)
     {
-        return 0;
+        return decompression_result;
     }
     return gpkg_install_image(executable_path, executable_capacity);
 }

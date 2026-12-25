@@ -62,16 +62,55 @@ static void print_centered(const char *prefix, const char *body, int y)
     }
 }
 
-static void panic_render(unsigned int code, const char *exception_name, const char *message) __attribute__((noreturn));
+static void panic_draw_mascot(int x, int y)
+{
+    static const char *const rows[] = {
+        "       X", "      /", "      |", "   -----------",
+        " #-------------#", "  |           |", "  |   O    O  |",
+        "  |           |", "  |           |", "  |/\\/\\/\\/\\/\\/|"};
+    for (unsigned int row = 0; row < 10; row++)
+    {
+        print(rows[row], WHITE, x, y + (int)row);
+    }
+}
 
-static void panic_render(unsigned int code, const char *exception_name, const char *message)
+static void print_register_pair(const char *left_name, unsigned int left_value, const char *right_name, unsigned int right_value, int y)
+{
+    char left_hex[11];
+    char right_hex[11];
+    itohex(left_value, left_hex);
+    itohex(right_value, right_hex);
+
+    int x = (vga_screen_width() - (int)(strlen(left_name) + strlen(right_name) + 26u)) / 2;
+    if (x < 0)
+    {
+        x = 0;
+    }
+
+    print(left_name, WHITE, x, y);
+    x += strlen(left_name);
+    print(": ", WHITE, x, y);
+    x += 2;
+    print(left_hex, WHITE, x, y);
+    x += 12;
+
+    print(right_name, WHITE, x, y);
+    x += strlen(right_name);
+    print(": ", WHITE, x, y);
+    x += 2;
+    print(right_hex, WHITE, x, y);
+}
+
+static void panic_render(unsigned int code, const char *exception_name, const char *message, const struct registers *regs) __attribute__((noreturn));
+
+static void panic_render(unsigned int code, const char *exception_name, const char *message, const struct registers *regs)
 {
     __asm__ volatile("cli");
 
     pc_speaker_beep();
     clear_screen();
-    print_logo_color(2, 2, WHITE);
-    draw_pattern(exclamation_pattern, 4, 6, WHITE, 41, 2);
+    panic_draw_mascot(2, 2);
+    draw_pattern(exclamation_pattern, 4, 6, WHITE, 20, 2);
 
     print_centered("", "KERNEL PANIC!", 10);
     print_centered("", "Please reboot your computer.", 12);
@@ -88,6 +127,14 @@ static void panic_render(unsigned int code, const char *exception_name, const ch
     {
         print_centered("Error: ", message, 17);
     }
+    if (regs != 0 && vga_screen_height() >= 25)
+    {
+        print_register_pair("EAX", regs->eax, "EBX", regs->ebx, 19);
+        print_register_pair("ECX", regs->ecx, "EDX", regs->edx, 20);
+        print_register_pair("ESI", regs->esi, "EDI", regs->edi, 21);
+        print_register_pair("EBP", regs->ebp, "ESP", regs->esp, 22);
+        print_register_pair("EIP", regs->eip, "EFLAGS", regs->eflags, 23);
+    }
     move_cursor(vga_screen_width() - 1, vga_screen_height() - 1);
     while (1)
     {
@@ -102,12 +149,13 @@ void panic(const char *message)
 
 void panic_code(unsigned int code, const char *message)
 {
-    panic_render(code, 0, message);
+    panic_render(code, 0, message, 0);
 }
 
-void panic_exception(unsigned char vector, unsigned int error_code, const char *extra_msg)
+void panic_exception(unsigned char vector, unsigned int error_code,
+                     const char *extra_msg, const struct registers *regs)
 {
     const char *name = (vector < 32 && exception_names[vector]) ? exception_names[vector] : "Unknown CPU Exception";
     unsigned int code = (error_code != 0) ? error_code : (unsigned int)vector;
-    panic_render(code, name, extra_msg);
+    panic_render(code, name, extra_msg, regs);
 }

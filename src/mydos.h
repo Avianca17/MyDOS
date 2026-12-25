@@ -2,6 +2,7 @@
 #define MYDOS_H
 
 #include <stdint.h>
+#include <io.h>
 #include "lib/malloc.h"
 #include "fs/fatfs/source/ff.h"
 
@@ -45,15 +46,13 @@ int vga_screen_width(void);
 int vga_screen_height(void);
 int vga_framebuffer_available(void);
 void vga_framebuffer_set_indexed_palette(const unsigned char *palette);
-void vga_framebuffer_present_indexed(const unsigned char *pixels, int width,
-                                     int height);
+void vga_framebuffer_present_indexed(const unsigned char *pixels, int width, int height);
 int change_theme(const char *name);
 void clear_screen(void);
 void scroll_screen(int *cursor_y);
 void scroll_screen_region(int first_row, int last_row, int rows);
 void print_logo_color(int x, int start_y, unsigned char color);
-void draw_pattern(const char *const pattern[], int width, int height,
-                  unsigned char color, int x, int y);
+void draw_pattern(const char *const pattern[], int width, int height, unsigned char color, int x, int y);
 
 unsigned char rtc_read(unsigned char reg);
 unsigned char bcdtb(unsigned char value);
@@ -61,6 +60,7 @@ void format_rtc_datetime(char out[32]);
 void format_rtc_time(char out[32], int format_12h);
 void format_rtc_date_only(char out[32]);
 void pc_speaker_beep(void);
+void wait(uint32_t ms);
 void fpu_init(void);
 
 FRESULT fs_init(void);
@@ -68,6 +68,9 @@ void fs_configure_volume_mapping(void);
 FRESULT fs_format(void);
 FRESULT fs_format_volume(BYTE volume);
 FRESULT fs_format_volume_type(BYTE volume, int fat_version);
+FRESULT fs_ensure_etc_directory(void);
+FRESULT fs_read_text_file(const TCHAR *path, char *buffer, unsigned int capacity);
+FRESULT fs_write_text_file(const TCHAR *path, const char *text);
 FRESULT make_file(const TCHAR *path);
 FRESULT copy_file(const TCHAR *source_path, const TCHAR *destination_path);
 void cp_file(char *args, int *cursor_y);
@@ -98,6 +101,7 @@ int strcmp(const char *s1, const char *s2);
 int strncmp(const char *s1, const char *s2, int n);
 void *memset(void *destination, int value, unsigned int count);
 void *memcpy(void *destination, const void *source, unsigned int count);
+void *memmove(void *destination, const void *source, unsigned int count);
 int memcmp(const void *first, const void *second, unsigned int count);
 char *strchr(const char *string, int character);
 void itoanum(unsigned int value, char out[32]);
@@ -105,8 +109,8 @@ void itohex(unsigned int value, char out[11]);
 
 void panic(const char *message) __attribute__((noreturn));
 void panic_code(unsigned int code, const char *message) __attribute__((noreturn));
-void panic_exception(unsigned char vector, unsigned int error_code,
-                     const char *extra_msg) __attribute__((noreturn));
+struct registers;
+void panic_exception(unsigned char vector, unsigned int error_code, const char *extra_msg, const struct registers *regs) __attribute__((noreturn));
 
 typedef struct gdt_entry
 {
@@ -154,7 +158,6 @@ void idt_set_gate(unsigned char num, unsigned int base, unsigned short sel,
                   unsigned char flags);
 void isr_handler(registers_t *regs);
 
-unsigned char io_inb(unsigned short port);
 int keyboard_getchar(void);
 int keyboard_load_layout(const char *layout_name);
 const char *keyboard_get_layout_name(void);
@@ -273,6 +276,14 @@ int ahci_read_multi(unsigned int disk, uint32_t sector, void *buffer,
 int ahci_write(unsigned int disk, uint32_t sector, const void *buffer);
 int ahci_flush(unsigned int disk);
 
-void installer_main(const uint8_t *payload, uint32_t payload_size);
+typedef struct __attribute__((packed))
+{
+    uint32_t start;
+    uint32_t end;
+    uint32_t command_line;
+    uint32_t reserved;
+} mydos_boot_module_t;
+
+void installer_main(const mydos_boot_module_t *modules, uint32_t module_count);
 
 #endif
