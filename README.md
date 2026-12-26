@@ -10,7 +10,7 @@ to run in emulators such as QEMU, VirtualBox, VMware, and 86Box.
 ## Get MyDOS
 
 Download a prebuilt ISO from [GitHub Releases](https://github.com/Avianca17/MyDOS/releases).
-For installation instructions, see the [MyDOS Wiki](https://avianca17.github.io/wiki).
+For installation instructions, see the [MyDOS Wiki](https://avianca17.github.io/install.html).
 
 ## Build and run
 
