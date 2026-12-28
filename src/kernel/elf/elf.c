@@ -8,7 +8,7 @@
 
 #define ELF_PT_LOAD 1u
 #define ELF_MAX_PHDR 16u
-#define ELF_USER_BASE 0x04000000u
+#define ELF_USER_BASE 0x02400000u
 #define ELF_MAX_SEGMENT 0x01000000u
 
 extern uint8_t _kernel_end;
@@ -408,10 +408,21 @@ int elf_run(const char *path, unsigned int mbi, int argc, char **argv,
     }
 
     uint32_t kernel_end = (uint32_t)&_kernel_end;
-    if (minimum < kernel_end + 0x00100000u ||
-        !elf_range_usable(mbi, minimum, maximum) ||
-        entry_offset < minimum || entry_offset >= maximum)
+    if (minimum < kernel_end + 0x00100000u)
     {
+        println("trml: program memory overlaps the kernel", RED, 0, cursor_y);
+        f_close(&file);
+        return 0;
+    }
+    if (!elf_range_usable(mbi, minimum, maximum))
+    {
+        println("trml: program address is outside usable RAM", RED, 0, cursor_y);
+        f_close(&file);
+        return 0;
+    }
+    if (entry_offset < minimum || entry_offset >= maximum)
+    {
+        println("trml: invalid ELF entry point", RED, 0, cursor_y);
         f_close(&file);
         return 0;
     }

@@ -1,7 +1,7 @@
 #include <mydos.h>
 #include "zstd_alloc.h"
 
-#define ZSTD_ALLOC_ARENA_SIZE (1024u * 1024u)
+#define ZSTD_ALLOC_ARENA_SIZE (16u * 1024u * 1024u)
 
 static unsigned char zstd_alloc_arena[ZSTD_ALLOC_ARENA_SIZE] __attribute__((aligned(16)));
 static unsigned int zstd_alloc_used;

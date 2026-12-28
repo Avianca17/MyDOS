@@ -1,41 +1,26 @@
-#include <lib/user_api.h>
+#include "myeditor_helpers.h"
 
-#define EDITOR_START_X 1
-#define EDITOR_START_Y 3
-#define EDITOR_MAX_ROWS 56
-#define EDITOR_MAX_COLUMNS 158
-#define EDITOR_FILENAME_MAX 32
-#define EDITOR_STATUS_X 36
-#define EDITOR_STATUS_Y 1
-#define EDITOR_MAX_WIDTH 160
-#define EDITOR_MAX_HEIGHT 60
+const mydos_user_api_t *editor_api;
+int line_lengths[EDITOR_MAX_ROWS];
+int line_count;
+int cursor_x;
+int cursor_y;
+char current_filename[EDITOR_FILENAME_MAX + 1];
+int has_filename;
+int has_unsaved_changes;
 
-typedef enum
-{
-    EDITOR_LOAD_OK,
-    EDITOR_LOAD_TOO_LARGE,
-    EDITOR_LOAD_INVALID_TEXT,
-    EDITOR_LOAD_IO_ERROR
-} editor_load_status;
+editor_syntax_highlighting current_syntax;
 
-static const mydos_user_api_t *editor_api;
 static char document[EDITOR_MAX_ROWS][EDITOR_MAX_COLUMNS];
-static int line_lengths[EDITOR_MAX_ROWS];
 static char load_buffer[EDITOR_MAX_ROWS][EDITOR_MAX_COLUMNS];
 static int load_line_lengths[EDITOR_MAX_ROWS];
-static int line_count;
-static int cursor_x;
-static int cursor_y;
-static char current_filename[EDITOR_FILENAME_MAX + 1];
-static int has_filename;
-static int has_unsaved_changes;
 
 static int editor_rows(void)
 {
     return editor_api->screen_height - EDITOR_START_Y - 1;
 }
 
-static int editor_columns(void)
+int editor_columns(void)
 {
     return editor_api->screen_width - 2;
 }
@@ -62,7 +47,7 @@ static void editor_move_cursor(int x, int y)
     }
 }
 
-static void editor_clear(void)
+void editor_clear(void)
 {
     char blank[EDITOR_MAX_WIDTH + 1];
     for (int x = 0; x < editor_api->screen_width; x++)
@@ -76,7 +61,7 @@ static void editor_clear(void)
     }
 }
 
-static void show_status(const char *message, uint8_t color)
+void show_status(const char *message, uint8_t color)
 {
     int width = editor_api->screen_width - EDITOR_STATUS_X - 1;
     if (width <= 0)
@@ -155,7 +140,7 @@ static int read_filename(char *filename, const char *prompt)
     }
 }
 
-static int confirm(const char *message)
+int confirm(const char *message)
 {
     show_status(message, 0x0E);
     for (;;)
@@ -217,7 +202,7 @@ static int save_document(const char *filename)
     return ok;
 }
 
-static void save_file(void)
+void save_file(void)
 {
     char filename[EDITOR_FILENAME_MAX + 1];
     if (has_filename)
@@ -267,6 +252,7 @@ static void save_file(void)
     current_filename[i] = '\0';
     has_filename = 1;
     has_unsaved_changes = 0;
+    current_syntax = detect_syntax(current_filename);
 
     char message[EDITOR_FILENAME_MAX + 8];
     const char prefix[] = "Saved: ";
@@ -285,7 +271,7 @@ static void save_file(void)
     show_status(message, 0x02);
 }
 
-static editor_load_status load_document(const char *filename)
+editor_load_status load_document(const char *filename)
 {
     if (editor_strlen(filename) > EDITOR_FILENAME_MAX)
     {
@@ -417,12 +403,13 @@ static editor_load_status load_document(const char *filename)
     current_filename[EDITOR_FILENAME_MAX] = '\0';
     has_filename = 1;
     has_unsaved_changes = 0;
+    current_syntax = detect_syntax(current_filename);
     cursor_x = 0;
     cursor_y = 0;
     return EDITOR_LOAD_OK;
 }
 
-static int open_file(void)
+int open_file(void)
 {
     char filename[EDITOR_FILENAME_MAX + 1];
     if (has_unsaved_changes && !confirm("Discard unsaved changes? (y/n)"))
@@ -470,32 +457,69 @@ static int open_file(void)
     return 1;
 }
 
-static void draw_document(void)
+
+void draw_document_line(int row, int columns)
 {
-    char display_line[EDITOR_MAX_COLUMNS + 1];
-    int rows = editor_rows();
-    int columns = editor_columns();
-    for (int row = 0; row < rows; row++)
-    {
-        for (int column = 0; column < columns; column++)
-        {
-            display_line[column] =
-                column < line_lengths[row] ? document[row][column] : ' ';
-        }
-        display_line[columns] = '\0';
-        editor_api->print(display_line, 0x0F, EDITOR_START_X,
-                          EDITOR_START_Y + row);
+    int length = line_lengths[row];
+    if (length > columns)
+        length = columns;
+        
+
+  	// Step 1: pick a color for every character on this line.
+    uint8_t colors[EDITOR_MAX_COLUMNS];
+    if (current_syntax == SYNTAX_CONFIG)
+        color_conf_line(document[row], length, colors);
+    else if (current_syntax == SYNTAX_C)
+        color_c_line(document[row], length, colors);
+    else
+        for (int i = 0; i < length; ++i)
+            colors[i] = WHITE;
+
+	// Step 2: group consecutive characters that have the same color
+	// and print each group in one call (much faster than 1 char at a time).
+    int screen_y = EDITOR_START_Y + row;
+	char run[EDITOR_MAX_COLUMNS + 1];
+    int col = 0;
+    while (col < length)
+	{
+        uint8_t run_color = colors[col];
+        int run_start = col;
+	    int run_len = 0;
+
+        while (col < length && colors[col] == run_color)
+            run[run_len++] = document[row][col++];
+        run[run_len] = '\0';
+
+  	    editor_api->print(run, run_color, EDITOR_START_X + run_start, screen_y);
     }
 
-    int display_x = EDITOR_START_X + cursor_x;
-    if (display_x > EDITOR_START_X + columns - 1)
+  	// Step 3: fill the rest of the row with spaces so old deleted text disappears.
+  	if (length < columns)
     {
-        display_x = EDITOR_START_X + columns - 1;
+	    int blank_len = columns - length;
+            for (int i = 0; i < blank_len; ++i)
+		        run[i] = ' ';
+	    run[blank_len] = '\0';
+  	    editor_api->print(run, LIGHT_GREY, EDITOR_START_X + length, screen_y);
     }
-    editor_move_cursor(display_x, EDITOR_START_Y + cursor_y);
 }
 
-static void insert_character(int row, int column, char character)
+void draw_document(void)
+{
+    int rows = editor_rows();
+    int columns = editor_columns();
+
+    for (int row = 0; row < rows; row++)
+        draw_document_line(row, columns);
+        
+    int display_x = EDITOR_START_X + cursor_x;
+    if (display_x > EDITOR_START_X + columns - 1)
+  	    display_x = EDITOR_START_X + columns - 1;
+
+  	editor_move_cursor(display_x, EDITOR_START_Y + cursor_y);
+}
+
+void insert_character(int row, int column, char character)
 {
     if (line_lengths[row] >= editor_columns())
     {
@@ -509,7 +533,7 @@ static void insert_character(int row, int column, char character)
     line_lengths[row]++;
 }
 
-static void delete_character(int row, int column)
+void delete_character(int row, int column)
 {
     for (int x = column; x < line_lengths[row] - 1; x++)
     {
@@ -518,7 +542,7 @@ static void delete_character(int row, int column)
     line_lengths[row]--;
 }
 
-static int split_line(int row, int column)
+int split_line(int row, int column)
 {
     if (line_count >= editor_rows())
     {
@@ -543,7 +567,7 @@ static int split_line(int row, int column)
     return 1;
 }
 
-static int join_with_previous_line(int row)
+int join_with_previous_line(int row)
 {
     int previous_length = line_lengths[row - 1];
     if (previous_length + line_lengths[row] > editor_columns())
@@ -568,7 +592,7 @@ static int join_with_previous_line(int row)
     return 1;
 }
 
-static void editor_ui(void)
+void editor_ui(void)
 {
     editor_clear();
     int width = editor_api->screen_width;
@@ -599,156 +623,226 @@ static void editor_ui(void)
     }
 }
 
-int main(int argc, char **argv, const mydos_user_api_t *api)
+int editor_ends_with(const char *text, const char *file_extension)
 {
-    if (api == 0 || api->version < 6 || api->getchar == 0 ||
-        api->print == 0 ||
-        api->screen_width < 40 || api->screen_width > EDITOR_MAX_WIDTH ||
-        api->screen_height < 12 ||
-        api->screen_height > EDITOR_MAX_HEIGHT)
+    int text_length = editor_strlen(text);
+    int file_extension_length = editor_strlen(file_extension);
+
+    // check if the file name is shorter than the file extension 
+    if (file_extension_length > text_length)
+        return 0;
+    
+    int start = text_length - file_extension_length; // jump to where the file extension would begin
+
+    for (int i = 0; i < file_extension_length; ++i) // compare each character of the extension from left to right
     {
-        return 1;
+        if (text[start + i] != file_extension[i])
+            return 0;
+    }
+    return 1;
+}
+
+editor_syntax_highlighting detect_syntax(const char *filename)
+{
+    // .cfg .conf and .config
+    if (editor_ends_with(filename, ".cfg") ||
+        editor_ends_with(filename, ".conf") ||
+        editor_ends_with(filename, ".config"))
+    {
+        return SYNTAX_CONFIG;
+    }
+    // .c and .h
+    if (editor_ends_with(filename, ".c") ||
+        editor_ends_with(filename, ".h"))
+    {
+        return SYNTAX_C;
+    }
+    return SYNTAX_REGULAR;
+}
+
+void color_conf_line(const char *line, int length, uint8_t *colors)
+{
+    // starting by seting every character to white
+    for (int i = 0; i < length; ++i)
+    {
+        colors[i] = WHITE;
     }
 
-    editor_api = api;
-    for (int row = 0; row < EDITOR_MAX_ROWS; row++)
-    {
-        line_lengths[row] = 0;
-    }
-    line_count = 1;
-    current_filename[0] = '\0';
-    has_filename = 0;
-    has_unsaved_changes = 0;
-    cursor_x = 0;
-    cursor_y = 0;
+    // skip leading spackes
+    int start = 0;
+    while (start < length && line[start] == ' ')
+        ++start;
+    if (start >= length)
+        return;
 
-    editor_ui();
-    if (argc > 1)
+    // if a line starts with # or ; then color the rest of it light grey
+    if (line[start] == '#' || line[start] == ';')
     {
-        editor_load_status status = load_document(argv[1]);
-        if (status == EDITOR_LOAD_OK)
+        for (int i = start; i < length; ++i)
+            colors[i] = LIGHT_GREY;
+        return;
+    }
+
+    // look for = so we can color a=b
+    for (int i = start; i < length; ++i)
+    {
+        if (line[i] == '=')
         {
-            show_status("Opened file.", 0x02);
-        }
-        else if (status == EDITOR_LOAD_TOO_LARGE)
-        {
-            show_status("Open failed: document too large.", 0x04);
-        }
-        else if (status == EDITOR_LOAD_INVALID_TEXT)
-        {
-            show_status("Open failed: unsupported text.", 0x04);
-        }
-        else
-        {
-            show_status("Open failed: file error.", 0x04);
+            // everything before stays white
+            for (int before_eq = start; before_eq < i; ++before_eq)
+                colors[before_eq] = WHITE;
+            colors[i] = RED; // the equals sign itself becomes red
+            // everything after green
+            for (int after_eq = i + 1; after_eq < length; ++after_eq)
+            {
+                if (line[after_eq] == '"') // anything wrapped in "" becomes brown (orange-ish in VGA)
+                {
+                    colors[after_eq] = BROWN;
+                    ++after_eq;
+                    while (after_eq < length)
+                    {
+                        colors[after_eq] = BROWN;
+                        if (line[after_eq] == '"')
+                            break;
+                        ++after_eq;
+                    }
+                    continue;
+                }
+                if (line[after_eq] == '#' || line[after_eq] == ';') // EXCEPT for inline comments
+                {
+                    for (int inline_cmt = after_eq; inline_cmt < length; ++inline_cmt)
+                        colors[inline_cmt] = LIGHT_GREY;
+                    break;
+                }
+                colors[after_eq] = GREEN;
+            }
+
+            return;
         }
     }
-    draw_document();
+}
 
-    for (;;)
+int is_digit(char c)
+{
+    return c >= '0' && c <= '9';
+}
+
+int is_ident_start(char c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+}
+
+int is_ident_char(char c)
+{
+    return is_ident_start(c) || is_digit(c);
+}
+
+int is_c_keyword(const char *word, int length)
+{
+    static const char *const keywords[] = {
+        "if", "else", "for", "while", "do", "switch", "case", "default",
+        "break", "continue", "return", "int", "char", "void", "short",
+        "long", "float", "double", "unsigned", "signed", "const", "static",
+        "struct", "enum", "typedef", "sizeof"};
+    int count = (int)(sizeof(keywords) / sizeof(keywords[0]));
+    for (int i = 0; i < count; ++i)
     {
-        int key = api->getchar();
-        if (key == 0xC9)
+        const char *kw = keywords[i];
+        if (editor_strlen(kw) != length)
+            continue;
+        int match = 1;
+        for (int j = 0; j < length; ++j)
         {
+            if (word[j] != kw[j])
+            {
+                match = 0;
+                break;
+            }
+        }
+        if (match)
+            return 1;
+    }
+    return 0;
+}
+
+void color_c_line(const char *line, int length, uint8_t *colors)
+{
+    // start by setting every character to white
+    for (int i = 0; i < length; ++i)
+        colors[i] = WHITE;
+
+    // skip leading spaces
+    int start = 0;
+    while (start < length && line[start] == ' ')
+        ++start;
+    if (start >= length)
+        return;
+
+    // preprocessor line (#include, #define, etc.) -> light magenta
+    if (line[start] == '#')
+    {
+        for (int i = start; i < length; ++i)
+            colors[i] = LIGHT_MAGENTA;
+        return;
+    }
+
+    for (int i = 0; i < length; ++i)
+    {
+        // line comment (// ...) -> light grey
+        if (line[i] == '/' && i + 1 < length && line[i + 1] == '/')
+        {
+            for (int c = i; c < length; ++c)
+                colors[c] = LIGHT_GREY;
             break;
         }
-        if (key == 0)
+
+        // string or char literal ("..." or '...') -> brown (orange-ish)
+        if (line[i] == '"' || line[i] == '\'')
         {
+            char quote = line[i];
+            colors[i] = BROWN;
+            ++i;
+            while (i < length)
+            {
+                colors[i] = BROWN;
+                if (line[i] == '\\' && i + 1 < length)
+                {
+                    ++i;
+                    colors[i] = BROWN;
+                    ++i;
+                    continue;
+                }
+                if (line[i] == quote)
+                    break;
+                ++i;
+            }
             continue;
         }
-        if (key == 0xCD)
+
+        // number -> yellow
+        if (is_digit(line[i]))
         {
-            save_file();
-        }
-        else if (key == 0xBA)
-        {
-            if (open_file())
+            while (i < length && (is_ident_char(line[i]) || line[i] == '.'))
             {
-                cursor_x = 0;
-                cursor_y = 0;
+                colors[i] = YELLOW;
+                ++i;
             }
-        }
-        else if (key == 0xF0)
-        {
-            if (cursor_y > 0)
-            {
-                cursor_y--;
-                if (cursor_x > line_lengths[cursor_y])
-                {
-                    cursor_x = line_lengths[cursor_y];
-                }
-            }
-        }
-        else if (key == 0xF1)
-        {
-            if (cursor_y + 1 < line_count)
-            {
-                cursor_y++;
-                if (cursor_x > line_lengths[cursor_y])
-                {
-                    cursor_x = line_lengths[cursor_y];
-                }
-            }
-        }
-        else if (key == 0xF2)
-        {
-            if (cursor_x > 0)
-            {
-                cursor_x--;
-            }
-            else if (cursor_y > 0)
-            {
-                cursor_y--;
-                cursor_x = line_lengths[cursor_y];
-            }
-        }
-        else if (key == 0xF3)
-        {
-            if (cursor_x < line_lengths[cursor_y])
-            {
-                cursor_x++;
-            }
-            else if (cursor_y + 1 < line_count)
-            {
-                cursor_y++;
-                cursor_x = 0;
-            }
-        }
-        else if (key == '\b')
-        {
-            if (cursor_x > 0)
-            {
-                cursor_x--;
-                delete_character(cursor_y, cursor_x);
-                has_unsaved_changes = 1;
-            }
-            else if (cursor_y > 0 && join_with_previous_line(cursor_y))
-            {
-                cursor_y--;
-                cursor_x = line_lengths[cursor_y];
-                has_unsaved_changes = 1;
-            }
-        }
-        else if (key == '\n' || key == '\r')
-        {
-            if (split_line(cursor_y, cursor_x))
-            {
-                cursor_y++;
-                cursor_x = 0;
-                has_unsaved_changes = 1;
-            }
-        }
-        else if (key >= 32 && key <= 126 &&
-                 line_lengths[cursor_y] < editor_columns())
-        {
-            insert_character(cursor_y, cursor_x, (char)key);
-            cursor_x++;
-            has_unsaved_changes = 1;
+            --i;
+            continue;
         }
 
-        draw_document();
+        // identifier / keyword -> light cyan for keywords
+        if (is_ident_start(line[i]))
+        {
+            int word_start = i;
+            while (i < length && is_ident_char(line[i]))
+                ++i;
+            if (is_c_keyword(line + word_start, i - word_start))
+            {
+                for (int j = word_start; j < i; ++j)
+                    colors[j] = LIGHT_CYAN;
+            }
+            --i;
+        }
     }
-
-    editor_clear();
-    return 0;
 }

@@ -67,5 +67,4 @@ int main(int argc, char **argv, const mydos_user_api_t *api)
     // If you want to check the other programs out, theyre in src/programs/user!
 
     // Congratulations! You have just made your first MyDOS program! :)
-    // You should be proud of yourself.
 }
