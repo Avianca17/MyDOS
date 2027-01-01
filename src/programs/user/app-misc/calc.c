@@ -3,8 +3,6 @@
 #define CALC_INPUT_MAX 72
 #define CALC_VALUE_MAX 2147483647.0
 #define CALC_VALUE_MIN (-2147483648.0)
-#define CALC_MAX_WIDTH 160
-#define CALC_MAX_HEIGHT 60
 
 typedef enum
 {
@@ -34,7 +32,7 @@ static void calc_move_cursor(int x, int y)
 
 static void calc_clear(void)
 {
-    char blank[CALC_MAX_WIDTH + 1];
+    char blank[calc_api->screen_width + 1];
     for (int x = 0; x < calc_api->screen_width; x++)
     {
         blank[x] = ' ';
@@ -48,7 +46,7 @@ static void calc_clear(void)
 
 static void calc_border(int y)
 {
-    char border[CALC_MAX_WIDTH + 1];
+    char border[calc_api->screen_width + 1];
     int width = calc_api->screen_width;
     for (int x = 0; x < width; x++)
     {
@@ -60,7 +58,7 @@ static void calc_border(int y)
 
 static void calc_row(int y, const char *text, uint8_t color)
 {
-    char row[CALC_MAX_WIDTH + 1];
+    char row[calc_api->screen_width - 3];
     int width = calc_api->screen_width - 4;
     int i = 0;
     while (i < width && text[i] != '\0')
@@ -510,9 +508,7 @@ int main(int argc, char **argv, const mydos_user_api_t *api)
     (void)argv;
     if (api == 0 || api->version < 6 || api->getchar == 0 ||
         api->print == 0 || api->screen_width < 40 ||
-        api->screen_width > CALC_MAX_WIDTH ||
-        api->screen_height < 15 ||
-        api->screen_height > CALC_MAX_HEIGHT)
+        api->screen_height < 15)
     {
         return 1;
     }

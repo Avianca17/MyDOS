@@ -33,7 +33,7 @@ make run QEMU_NET_ARGS='-nic user,model=rtl8139'
 
 Run `help` in the shell to see available commands, or `help <command>` for
 details about the specified command. The shell includes command history, arrow-key editing, and Tab
-completion (new in 0.8). MyDOS also has a package manager! Flint, you can learn
+completion. MyDOS also has a package manager! Flint, you can learn
 more about it by running `flint help`.
 
 ## Getting packages

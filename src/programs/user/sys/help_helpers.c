@@ -7,8 +7,8 @@ static const char *const help_commands[] =
         "date", "echo", "set", "sleep", "uptime", "clear", "shlogo",
         "rbt", "shtdwn", "kp", "beep", "help", "change-theme",
         "loadkeys", "dhcp", "ping", "flint", "fetch", "mkfile", "cp",
-        "mv", "ls", "tree", "lsdrv", "mkdir", "rm", "cd", "read",
-        "pwd", "mkfat", "mk-mbr-part", "larry"};
+        "mv", "ls", "tree", "find", "grep", "lsdrv", "chdrive", "chdrvlabel", "mkdir",
+        "rm", "cd", "read", "pwd", "mkfat", "mk-mbr-part", "larry"};
 
 static const struct
 {
@@ -107,9 +107,7 @@ void help_section(const char *title, int *cursor_y)
 void help_command_header(const char *command, int *cursor_y)
 {
     help_section("NAME", cursor_y);
-    help_helpers_print(command, LIGHT_GREY, 0, *cursor_y);
-    help_helpers_println("", LIGHT_GREY, 20, cursor_y);
-    help_helpers_print(command, LIGHT_GREY, 2, *cursor_y);
+    help_helpers_println(command, LIGHT_GREY, 2, cursor_y);
     help_section("SYNOPSIS", cursor_y);
 }
 

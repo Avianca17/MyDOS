@@ -248,8 +248,7 @@ static void shell_apply_completion(char *line, unsigned int *length,
 
 void shell_run(unsigned int mbi, int cursor_y)
 {
-    shell_env_load_config();
-
+    /* Load the legacy keyboard setting first so configuration.conf wins. */
     char keyboard_layout[16];
     if (fs_read_text_file("/etc/keyboard", keyboard_layout, sizeof(keyboard_layout)) == FR_OK)
     {
@@ -261,22 +260,15 @@ void shell_run(unsigned int mbi, int cursor_y)
         keyboard_load_layout(keyboard_layout);
     }
 
+    shell_env_load_config();
+
     f_chdir("/");
     f_chdir("home");
 
-    char motd[256];
-    if (fs_read_text_file("/etc/motd", motd, sizeof(motd)) == FR_OK)
+    const char *motd = shell_env_get_motd();
+    if (motd[0] != '\0')
     {
-        unsigned int length = (unsigned int)strlen(motd);
-        while (length > 0 && (motd[length - 1] == '\n' || motd[length - 1] == '\r'))
-        {
-            motd[--length] = '\0';
-        }
-        if (motd[0] != '\0') println(motd, WHITE, 0, &cursor_y);
-    }
-    else
-    {
-        println("Welcome to MyDOS!", WHITE, 0, &cursor_y);
+        println(motd, WHITE, 0, &cursor_y);
     }
 
     int cursor_x = 0;

@@ -9,8 +9,8 @@
 #define VGA_ADDRESS 0xB8000
 #define VGA_WIDTH 80
 #define VGA_HEIGHT 25
-#define VGA_MAX_WIDTH 160
-#define VGA_MAX_HEIGHT 60
+#define VGA_MAX_WIDTH 240
+#define VGA_MAX_HEIGHT 67
 #define VGA_CTRL 0x3D4
 #define VGA_DATA 0x3D5
 #define PROMPT_LENGTH 14
@@ -55,7 +55,7 @@ void print_logo_color(int x, int start_y, unsigned char color);
 void draw_pattern(const char *const pattern[], int width, int height, unsigned char color, int x, int y);
 
 unsigned char rtc_read(unsigned char reg);
-unsigned char bcdtb(unsigned char value);
+unsigned char bcd2dec(unsigned char value);
 void format_rtc_datetime(char out[32]);
 void format_rtc_time(char out[32], int format_12h);
 void format_rtc_date_only(char out[32]);

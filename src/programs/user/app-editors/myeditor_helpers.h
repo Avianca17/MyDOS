@@ -6,13 +6,9 @@
 
 #define EDITOR_START_X 1
 #define EDITOR_START_Y 3
-#define EDITOR_MAX_ROWS 56
-#define EDITOR_MAX_COLUMNS 158
 #define EDITOR_FILENAME_MAX 64
 #define EDITOR_STATUS_X 36
 #define EDITOR_STATUS_Y 1
-#define EDITOR_MAX_WIDTH 160
-#define EDITOR_MAX_HEIGHT 60
 
 typedef enum
 {
@@ -30,7 +26,7 @@ typedef enum
 } editor_syntax_highlighting;
 
 extern const mydos_user_api_t *editor_api;
-extern int line_lengths[EDITOR_MAX_ROWS];
+extern int *line_lengths;
 extern int line_count;
 extern int cursor_x;
 extern int cursor_y;
@@ -51,6 +47,8 @@ int join_with_previous_line(int row);
 int split_line(int row, int column);
 void insert_character(int row, int column, char character);
 int editor_columns(void);
+int editor_buffers_init(const mydos_user_api_t *api);
+void editor_buffers_free(const mydos_user_api_t *api);
 void editor_clear(void);
 void color_conf_line(const char *line, int length, uint8_t *colors);
 void color_c_line(const char *line, int length, uint8_t *colors);

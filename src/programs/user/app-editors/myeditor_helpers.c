@@ -1,7 +1,7 @@
 #include "myeditor_helpers.h"
 
 const mydos_user_api_t *editor_api;
-int line_lengths[EDITOR_MAX_ROWS];
+int *line_lengths;
 int line_count;
 int cursor_x;
 int cursor_y;
@@ -11,9 +11,13 @@ int has_unsaved_changes;
 
 editor_syntax_highlighting current_syntax;
 
-static char document[EDITOR_MAX_ROWS][EDITOR_MAX_COLUMNS];
-static char load_buffer[EDITOR_MAX_ROWS][EDITOR_MAX_COLUMNS];
-static int load_line_lengths[EDITOR_MAX_ROWS];
+static char **document;
+static char **load_buffer;
+static int *load_line_lengths;
+static char *document_storage;
+static char *load_storage;
+static int document_rows;
+static int document_columns;
 
 static int editor_rows(void)
 {
@@ -23,6 +27,79 @@ static int editor_rows(void)
 int editor_columns(void)
 {
     return editor_api->screen_width - 2;
+}
+
+int editor_buffers_init(const mydos_user_api_t *api)
+{
+    int rows = api->screen_height - EDITOR_START_Y - 1;
+    int columns = api->screen_width - 2;
+    if (api->heap_alloc == 0 || api->heap_free == 0 || rows <= 0 ||
+        columns <= 0 || (uint32_t)rows > UINT32_MAX / (uint32_t)columns ||
+        (uint32_t)rows > UINT32_MAX / sizeof(char *) ||
+        (uint32_t)rows > UINT32_MAX / sizeof(int))
+    {
+        return 0;
+    }
+
+    uint32_t row_count = (uint32_t)rows;
+    uint32_t column_count = (uint32_t)columns;
+    uint32_t cell_count = row_count * column_count;
+    line_lengths = api->heap_alloc(row_count * sizeof(*line_lengths));
+    load_line_lengths = api->heap_alloc(row_count * sizeof(*load_line_lengths));
+    document = api->heap_alloc(row_count * sizeof(*document));
+    load_buffer = api->heap_alloc(row_count * sizeof(*load_buffer));
+    document_storage = api->heap_alloc(cell_count);
+    load_storage = api->heap_alloc(cell_count);
+    if (line_lengths == 0 || load_line_lengths == 0 || document == 0 ||
+        load_buffer == 0 || document_storage == 0 || load_storage == 0)
+    {
+        editor_buffers_free(api);
+        return 0;
+    }
+
+    document_rows = rows;
+    document_columns = columns;
+    for (int row = 0; row < rows; row++)
+    {
+        document[row] = document_storage + (uint32_t)row * column_count;
+        load_buffer[row] = load_storage + (uint32_t)row * column_count;
+        line_lengths[row] = 0;
+        load_line_lengths[row] = 0;
+        for (int column = 0; column < columns; column++)
+        {
+            document[row][column] = '\0';
+            load_buffer[row][column] = '\0';
+        }
+    }
+    return 1;
+}
+
+void editor_buffers_free(const mydos_user_api_t *api)
+{
+    if (api == 0 || api->heap_free == 0)
+    {
+        return;
+    }
+    if (line_lengths != 0)
+        api->heap_free(line_lengths);
+    if (load_line_lengths != 0)
+        api->heap_free(load_line_lengths);
+    if (document != 0)
+        api->heap_free(document);
+    if (load_buffer != 0)
+        api->heap_free(load_buffer);
+    if (document_storage != 0)
+        api->heap_free(document_storage);
+    if (load_storage != 0)
+        api->heap_free(load_storage);
+    line_lengths = 0;
+    load_line_lengths = 0;
+    document = 0;
+    load_buffer = 0;
+    document_storage = 0;
+    load_storage = 0;
+    document_rows = 0;
+    document_columns = 0;
 }
 
 static int editor_strlen(const char *text)
@@ -49,7 +126,7 @@ static void editor_move_cursor(int x, int y)
 
 void editor_clear(void)
 {
-    char blank[EDITOR_MAX_WIDTH + 1];
+    char blank[editor_api->screen_width + 1];
     for (int x = 0; x < editor_api->screen_width; x++)
     {
         blank[x] = ' ';
@@ -68,7 +145,7 @@ void show_status(const char *message, uint8_t color)
     {
         return;
     }
-    char blank[EDITOR_MAX_WIDTH + 1];
+    char blank[width + 1];
     for (int i = 0; i < width; i++)
     {
         blank[i] = ' ';
@@ -283,10 +360,10 @@ editor_load_status load_document(const char *filename)
         return EDITOR_LOAD_IO_ERROR;
     }
 
-    for (int y = 0; y < EDITOR_MAX_ROWS; y++)
+    for (int y = 0; y < document_rows; y++)
     {
         load_line_lengths[y] = 0;
-        for (int x = 0; x < EDITOR_MAX_COLUMNS; x++)
+        for (int x = 0; x < document_columns; x++)
         {
             load_buffer[y][x] = '\0';
         }
@@ -383,10 +460,10 @@ editor_load_status load_document(const char *filename)
         return status;
     }
 
-    for (int y = 0; y < EDITOR_MAX_ROWS; y++)
+    for (int y = 0; y < document_rows; y++)
     {
         line_lengths[y] = load_line_lengths[y];
-        for (int x = 0; x < EDITOR_MAX_COLUMNS; x++)
+        for (int x = 0; x < document_columns; x++)
         {
             document[y][x] = load_buffer[y][x];
         }
@@ -466,7 +543,7 @@ void draw_document_line(int row, int columns)
         
 
   	// Step 1: pick a color for every character on this line.
-    uint8_t colors[EDITOR_MAX_COLUMNS];
+    uint8_t colors[columns];
     if (current_syntax == SYNTAX_CONFIG)
         color_conf_line(document[row], length, colors);
     else if (current_syntax == SYNTAX_C)
@@ -478,7 +555,7 @@ void draw_document_line(int row, int columns)
 	// Step 2: group consecutive characters that have the same color
 	// and print each group in one call (much faster than 1 char at a time).
     int screen_y = EDITOR_START_Y + row;
-	char run[EDITOR_MAX_COLUMNS + 1];
+	char run[columns + 1];
     int col = 0;
     while (col < length)
 	{
@@ -602,7 +679,7 @@ void editor_ui(void)
         editor_api->print("|", 0x07, 0, y);
         editor_api->print("|", 0x07, width - 1, y);
     }
-    char border[EDITOR_MAX_WIDTH + 1];
+    char border[width + 1];
     for (int x = 0; x < width; x++)
     {
         border[x] = '=';

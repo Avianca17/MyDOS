@@ -1,9 +1,6 @@
 #include <lib/user_api.h>
 #include <mydos.h>
 
-#define MATRIX_MAX_WIDTH 160
-#define MATRIX_MAX_HEIGHT 61
-
 static uint32_t random_state = 0xC0FFEEu;
 
 static uint32_t matrix_random(void)
@@ -23,13 +20,12 @@ static int matrix_api_valid(const mydos_user_api_t *api)
     return api != 0 && api->version >= 4 && api->print != 0 &&
            api->getchar != 0 && api->println != 0 &&
            api->wait_ms != 0 &&
-           api->screen_width >= 1 && api->screen_width <= MATRIX_MAX_WIDTH &&
-           api->screen_height >= 2 && api->screen_height <= MATRIX_MAX_HEIGHT;
+           api->screen_width >= 1 && api->screen_height >= 2;
 }
 
 static void matrix_clear_display(const mydos_user_api_t *api)
 {
-    char row[MATRIX_MAX_WIDTH + 1];
+    char row[api->screen_width + 1];
     for (int x = 0; x < api->screen_width; x++)
     {
         row[x] = ' ';
@@ -115,11 +111,6 @@ static void matrix_draw_frame(const mydos_user_api_t *api, int *heads, int *tail
 
 int main(int argc, char **argv, const mydos_user_api_t *api)
 {
-    int heads[MATRIX_MAX_WIDTH];
-    int tails[MATRIX_MAX_WIDTH];
-    char head_glyphs[MATRIX_MAX_WIDTH];
-    char row[MATRIX_MAX_WIDTH + 1];
-    char footer[MATRIX_MAX_WIDTH + 1];
     (void)argc;
     (void)argv;
 
@@ -127,6 +118,12 @@ int main(int argc, char **argv, const mydos_user_api_t *api)
     {
         return 1;
     }
+
+    int heads[api->screen_width];
+    int tails[api->screen_width];
+    char head_glyphs[api->screen_width];
+    char row[api->screen_width + 1];
+    char footer[api->screen_width + 1];
 
     matrix_init_columns(heads, tails, api->screen_width, api->screen_height);
     matrix_make_footer(footer, api->screen_width);

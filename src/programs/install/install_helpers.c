@@ -502,6 +502,20 @@ void run_installer_command(char *line, const mydos_boot_module_t *modules, uint3
             installer_fatfs_error("iorc: could not install core commands.", result, cursor_y);
             return;
         }
+
+        char drive_label[8] = {
+            (char)('0' + volume), ':', 'M', 'Y', 'D', 'O', 'S', '\0'};
+        result = f_setlabel(drive_label);
+        if (result == FR_OK)
+        {
+            println("Drive label set to MYDOS.", WHITE, 0, cursor_y);
+        }
+        else
+        {
+            installer_fatfs_error("iorc: installed files, but could not set drive label.",
+                                  result, cursor_y);
+        }
+
         println("System commands and license installed.", WHITE, 0, cursor_y);
         return;
     }

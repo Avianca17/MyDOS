@@ -1,4 +1,5 @@
-
+/boot/
+/EFI/
 /build/
 /.vscode/
 /src/fs/fatfs/documents/

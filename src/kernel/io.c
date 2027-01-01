@@ -1,4 +1,3 @@
-
 #include <io.h>
 
 #define PIT_CH0_DATA 0x40u

@@ -460,7 +460,7 @@ static void write_cell(int index, uint16_t cell)
     }
 }
 
-int change_theme(const char *name)
+int change_theme(const char *name) // <--
 {
     if (strcmp(name, "default") == 0)
     {

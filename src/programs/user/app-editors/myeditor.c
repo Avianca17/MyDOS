@@ -4,19 +4,18 @@
 
 int main(int argc, char **argv, const mydos_user_api_t *api)
 {
-    if (api == 0 || api->version < 6 || api->getchar == 0 ||
+    if (api == 0 || api->version < 15 || api->getchar == 0 ||
         api->print == 0 ||
-        api->screen_width < 40 || api->screen_width > EDITOR_MAX_WIDTH ||
-        api->screen_height < 12 ||
-        api->screen_height > EDITOR_MAX_HEIGHT)
+        api->screen_width < 40 || api->screen_height < 12 ||
+        api->heap_alloc == 0 || api->heap_free == 0)
     {
         return 1;
     }
 
     editor_api = api;
-    for (int row = 0; row < EDITOR_MAX_ROWS; row++)
+    if (!editor_buffers_init(api))
     {
-        line_lengths[row] = 0;
+        return 1;
     }
     line_count = 1;
     current_filename[0] = '\0';
@@ -158,5 +157,6 @@ int main(int argc, char **argv, const mydos_user_api_t *api)
     }
 
     editor_clear();
+    editor_buffers_free(api);
     return 0;
 }

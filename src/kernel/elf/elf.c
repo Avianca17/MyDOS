@@ -31,9 +31,9 @@ static int elf_get_date(uint8_t *day, uint8_t *month, uint8_t *year)
     {
         return 0;
     }
-    *day = bcdtb(rtc_read(0x07));
-    *month = bcdtb(rtc_read(0x08));
-    *year = bcdtb(rtc_read(0x09));
+    *day = bcd2dec(rtc_read(0x07));
+    *month = bcd2dec(rtc_read(0x08));
+    *year = bcd2dec(rtc_read(0x09));
     return 1;
 }
 
@@ -71,10 +71,10 @@ static int elf_get_time(uint8_t *hour, uint8_t *minute, uint8_t *second)
         while ((rtc_read(0x0A) & 0x80u) != 0)
         {
         }
-        first_second = bcdtb(rtc_read(0x00));
-        *minute = bcdtb(rtc_read(0x02));
-        *hour = bcdtb(rtc_read(0x04));
-        last_second = bcdtb(rtc_read(0x00));
+        first_second = bcd2dec(rtc_read(0x00));
+        *minute = bcd2dec(rtc_read(0x02));
+        *hour = bcd2dec(rtc_read(0x04));
+        last_second = bcd2dec(rtc_read(0x00));
     } while (first_second != last_second);
 
     *second = last_second;

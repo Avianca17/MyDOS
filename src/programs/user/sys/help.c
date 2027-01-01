@@ -17,7 +17,7 @@ static void show_help(char *args, int *cursor_y)
         help_row("|   shlogo  beep  larry  set  sleep                                        |", LIGHT_GREY, cursor_y);
         help_row("| [ FILESYSTEM ]                                                           |", LIGHT_GREEN, cursor_y);
         help_row("|   mkdir  mkfile  ls  lsdrv  rm  cd  pwd  mkfat                           |", LIGHT_GREY, cursor_y);
-        help_row("|   read  cp  mv  mk-mbr-part  tree                                        |", LIGHT_GREY, cursor_y);
+        help_row("|   read  cp  mv  mk-mbr-part  tree  find  grep  chdrive  chdrvlabel       |", LIGHT_GREY, cursor_y);
         help_row("| [ SYSTEM / NET / PKG ]                                                   |", LIGHT_CYAN, cursor_y);
         help_row("|   dhcp  ping  rbt  shtdwn  kp  flint                                     |", LIGHT_GREY, cursor_y);
         help_row("+--------------------------------------------------------------------------+", BLUE, cursor_y);
@@ -216,6 +216,21 @@ static void show_help(char *args, int *cursor_y)
         help_description("Without PATH, it starts from the current working directory.", cursor_y);
         help_example("tree /usr", cursor_y);
     }
+    else if (help_equal(args, "find"))
+    {
+        help_usage("find <name-part> [directory]", cursor_y);
+        help_description("Recursively lists files and directories whose names", cursor_y);
+        help_description("contain the search text. Matching ignores letter case.", cursor_y);
+        help_description("Without a directory, search starts in the current folder.", cursor_y);
+        help_example("find config /etc", cursor_y);
+    }
+    else if (help_equal(args, "grep"))
+    {
+        help_usage("grep <text> <file>", cursor_y);
+        help_description("Prints lines in a file that contain the search text.", cursor_y);
+        help_description("Matching ignores letter case; text and path cannot contain spaces.", cursor_y);
+        help_example("grep error /var/log/system.log", cursor_y);
+    }
     else if (help_equal(args, "lsdrv"))
     {
         help_usage("lsdrv", cursor_y);
@@ -223,6 +238,13 @@ static void show_help(char *args, int *cursor_y)
         help_description("Use the reported drive numbers with disk commands.", cursor_y);
         help_description("lsblk and Get-Drive are aliases.", cursor_y);
         help_example("lsdrv", cursor_y);
+    }
+    else if (help_equal(args, "chdrvlabel"))
+    {
+        help_usage("chdrvlabel <drive>: [name]", cursor_y);
+        help_description("Shows a drive's volume label, or sets a new one.", cursor_y);
+        help_description("FAT volume labels can be up to 11 characters.", cursor_y);
+        help_example("chdrvlabel 0: MYDOS", cursor_y);
     }
     else if (help_equal(args, "mkdir"))
     {
@@ -284,6 +306,13 @@ static void show_help(char *args, int *cursor_y)
         help_usage("larry", cursor_y);
         help_description("emerge --moo", cursor_y);
         help_example("larry", cursor_y);
+    }
+    else if (help_equal(args, "chdrive"))
+    {
+        help_usage("chdrive <drive_number>:[optional: path]", cursor_y);
+        help_description("Changes the current working drive (and optionally the directory).", cursor_y);
+        help_description("The drive number must be a valid volume with a readable filesystem.", cursor_y);
+        help_example("chdrive 1:/docs", cursor_y);
     }
 
     scrl(cursor_y);

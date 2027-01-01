@@ -1,6 +1,7 @@
 #include <lib/user_api.h>
 #include <mydos.h>
 #include <version.h>
+#include "string_helpers.h"
 
 /* Convert an unsigned number to decimal text without relying on libc. */
 static void format_uint(unsigned int value, char *out)
@@ -20,6 +21,83 @@ static void format_uint(unsigned int value, char *out)
         out[i] = reversed[length - i - 1];
     }
     out[length] = '\0';
+}
+
+/* Load the release string from the system configuration. */
+static const char *get_mydos_version(const mydos_user_api_t *api,
+                                     char version[64])
+{
+    static const char fallback[] = KERNEL_VERSION;
+    if (api->file_open == 0 || api->file_read == 0 ||
+        api->file_close == 0)
+    {
+        return fallback;
+    }
+
+    void *file = api->file_open("/etc/mydos/configuration.conf",
+                                MYDOS_FILE_READ);
+    if (file == 0)
+    {
+        return fallback;
+    }
+
+    char config[2048];
+    int32_t count = api->file_read(file, config, sizeof(config) - 1);
+    api->file_close(file);
+    if (count <= 0 || count >= (int32_t)sizeof(config))
+    {
+        return fallback;
+    }
+    config[count] = '\0';
+
+    char *line = config;
+    while (*line != '\0')
+    {
+        char *end = line;
+        while (*end != '\0' && *end != '\n' && *end != '\r')
+        {
+            end++;
+        }
+        if (end - line >= 14 &&
+            line[0] == 'm' && line[1] == 'y' && line[2] == 'd' &&
+            line[3] == 'o' && line[4] == 's' && line[5] == '-' &&
+            line[6] == 'v' && line[7] == 'e' && line[8] == 'r' &&
+            line[9] == 's' && line[10] == 'i' && line[11] == 'o' &&
+            line[12] == 'n')
+        {
+            char *value = line + 13;
+            while (value < end && (*value == ' ' || *value == '\t'))
+            {
+                value++;
+            }
+            if (value < end && *value == '=')
+            {
+                value++;
+                while (value < end && (*value == ' ' || *value == '\t'))
+                {
+                    value++;
+                }
+                unsigned int length = 0;
+                while (value < end && length + 1 < 64)
+                {
+                    version[length++] = *value++;
+                }
+                while (length > 0 &&
+                       (version[length - 1] == ' ' ||
+                        version[length - 1] == '\t'))
+                {
+                    length--;
+                }
+                version[length] = '\0';
+                if (length > 0)
+                {
+                    return version;
+                }
+            }
+        }
+        line = (*end == '\0') ? end : end + 1;
+    }
+    return fallback;
 }
 
 /* Read the full CPU brand string, or the vendor ID on older processors. */
@@ -139,6 +217,27 @@ static void draw_mascot(const mydos_user_api_t *api, int x, int y)
     }
 }
 
+static void axo(const mydos_user_api_t *api, int x, int y)
+{
+    /*
+    ___    
+  /     \  
+ /       \ 
+|         |
+|         |
+ \       /
+  \_____/
+   */
+    api->print("___", WHITE, x + 5, y);
+    api->print("/     \\", WHITE, x + 3, y + 1);
+    api->print("/       \\", WHITE, x + 2, y + 2);
+    api->print("|         |", WHITE, x + 1, y + 3);
+    api->print("|         |", WHITE, x + 1, y + 4);
+    api->print("\\       /", WHITE, x + 2, y + 5);
+    api->print("\\_____/", WHITE, x + 3, y + 6);
+    api->print("hi lol", WHITE, x+4, y+7);
+}
+
 /* Format seconds as HH:MM:SS, adding a day prefix when uptime exceeds a day. */
 static void format_short_uptime(unsigned int elapsed, char *out)
 {
@@ -175,8 +274,8 @@ static void format_short_uptime(unsigned int elapsed, char *out)
 int main(int argc, char **argv, const mydos_user_api_t *api)
 {
     /* fetch does not use command-line arguments. */
-    (void)argc;
-    (void)argv;
+    //(void)argc;
+    //(void)argv;
 
     /* Check API version and callbacks before calling any of them. */
     if (api == 0 || api->version < 15 || api->cursor_y == 0 ||
@@ -190,6 +289,7 @@ int main(int argc, char **argv, const mydos_user_api_t *api)
     char cpu_name[49];
     char ram_buf[32];
     char uptime_buf[32];
+    char mydos_version[64];
 
     /* Ask the kernel for system values, then prepare their display strings. */
     unsigned int ram_mb = api->get_total_ram_mb();
@@ -197,6 +297,7 @@ int main(int argc, char **argv, const mydos_user_api_t *api)
     get_cpu_name(cpu_name);
     format_uint(ram_mb, ram_buf);
     format_short_uptime(api->get_uptime_seconds(), uptime_buf);
+    const char *version = get_mydos_version(api, mydos_version);
 
     /* This pointer refers to the shell's live cursor row. */
     int *cursor_y = api->cursor_y;
@@ -211,8 +312,14 @@ int main(int argc, char **argv, const mydos_user_api_t *api)
 
     int logo_y = *cursor_y;
     int table_y = logo_y + 10;
-    /* Center the mascot over the table, whose outer columns are 8 through 70. */
-    draw_mascot(api, 31, logo_y);
+    if (argc == 2 && (equal(argv[1], "axo")))
+    {
+        axo(api, 31, logo_y);
+    } else 
+    {
+        /* Center the mascot over the table, whose outer columns are 8 through 70. */
+        draw_mascot(api, 31, logo_y);
+    }
 
     /* The table fits in 63 columns and starts below the logo. */
     api->print("+--KEYS---------+--VALUES-------------------------------------+", BLUE, 8, table_y);
@@ -223,7 +330,7 @@ int main(int argc, char **argv, const mydos_user_api_t *api)
     print_value(api, api->get_hostname(), WHITE, 28, table_y + 2);
     api->print("|", GREEN, 70, table_y + 2);
     api->print("| Kernel        | ", BLUE, 8, table_y + 3);
-    print_value(api, KERNEL_VERSION, WHITE, 28, table_y + 3);
+    print_value(api, version, WHITE, 28, table_y + 3);
     api->print("|", BLUE, 70, table_y + 3);
     api->print("| Shell         | ", YELLOW, 8, table_y + 4);
     print_value(api, SHELL_VERSION, WHITE, 28, table_y + 4);

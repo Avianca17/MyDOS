@@ -17,7 +17,10 @@ static const cmd_entry_t commands[] = {
     {"dhcp", "dhcpcd", NULL, cmd_dhcp},
     //{"doom", NULL, NULL, cmd_doom},
     {"flint", NULL, NULL, cmd_flint},
+    {"find", NULL, NULL, cmd_find},
+    {"grep", NULL, NULL, cmd_grep},
     {"kp", "panic", "kernel-panic", cmd_kp},
+    {"chdrvlabel", NULL, NULL, cmd_chdrvlabel},
     {"larry", NULL, NULL, cmd_larry},
     {"loadkeys", NULL, NULL, cmd_loadkeys},
     {"mascot", NULL, NULL, cmd_mascot},
@@ -36,6 +39,7 @@ static const cmd_entry_t commands[] = {
     {"set", "export", NULL, cmd_set},
     {"shtdwn", "poweroff", "shutdown", cmd_shtdwn},
     {"tree", NULL, NULL, cmd_tree},
+    {"chdrive", "cd-drive", NULL, cmd_chdrive},
 };
 
 void cmd_set_mbi(unsigned int mbi)

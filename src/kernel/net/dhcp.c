@@ -371,7 +371,7 @@ static int dhcp_parse(const uint8_t *frame, int length, uint32_t transaction_id,
 static int dhcp_wait(uint32_t transaction_id, const uint8_t *mac,
                      unsigned int timeout_seconds, dhcp_reply_t *reply,
                      uint8_t *message_type) {
-    uint8_t start = bcdtb(rtc_read(0x00));
+    uint8_t start = bcd2dec(rtc_read(0x00));
     uint32_t spins = 0;
 
     for (;;) {
@@ -385,7 +385,7 @@ static int dhcp_wait(uint32_t transaction_id, const uint8_t *mac,
 
         spins++;
         if ((spins & 0x3FFu) == 0) {
-            uint8_t now = bcdtb(rtc_read(0x00));
+            uint8_t now = bcd2dec(rtc_read(0x00));
             unsigned int elapsed = (now >= start) ?
                                    (unsigned int)(now - start) :
                                    (unsigned int)(60 - start + now);
@@ -406,8 +406,8 @@ static uint32_t dhcp_transaction_id(unsigned int attempt) {
         }
     }
 
-    id ^= ((uint32_t)bcdtb(rtc_read(0x00)) << 8) |
-          (uint32_t)bcdtb(rtc_read(0x02));
+    id ^= ((uint32_t)bcd2dec(rtc_read(0x00)) << 8) |
+          (uint32_t)bcd2dec(rtc_read(0x02));
     return id;
 }
 

@@ -44,7 +44,7 @@ void KernelEntryPoint(unsigned int magic, unsigned int mbi)
     gdt_init();
     idt_init();
     fpu_init();
-    keyboard_load_layout("de");
+    keyboard_load_layout("us");
 
     vga_init_multiboot(mbi);
     clear_screen();

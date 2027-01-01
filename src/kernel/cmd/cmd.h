@@ -31,6 +31,8 @@ void cmd_rm(char *args, int *cursor_y);
 void cmd_mkdir(char *args, int *cursor_y);
 void cmd_ls(char *args, int *cursor_y);
 void cmd_tree(char *args, int *cursor_y);
+void cmd_find(char *args, int *cursor_y);
+void cmd_grep(char *args, int *cursor_y);
 void cmd_lsdrv(char *args, int *cursor_y);
 void cmd_mkfat(char *args, int *cursor_y);
 void cmd_cd(char *args, int *cursor_y);
@@ -43,5 +45,7 @@ void cmd_shtdwn(char *args, int *cursor_y);
 void cmd_kp(char *args, int *cursor_y);
 void cmd_rbt(char *args, int *cursor_y);
 void cmd_flint(char *args, int *cursor_y);
+void cmd_chdrive(char *args, int *cursor_y);
+void cmd_chdrvlabel(char *args, int *cursor_y);
 
 #endif

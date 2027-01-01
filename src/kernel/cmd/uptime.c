@@ -5,9 +5,9 @@ static int uptime_initialized;
 
 void cmd_uptime_init(void)
 {
-    unsigned char sec = bcdtb(rtc_read(0x00));
-    unsigned char min = bcdtb(rtc_read(0x02));
-    unsigned char hr = bcdtb(rtc_read(0x04));
+    unsigned char sec = bcd2dec(rtc_read(0x00));
+    unsigned char min = bcd2dec(rtc_read(0x02));
+    unsigned char hr = bcd2dec(rtc_read(0x04));
 
     boot_seconds = rtcts(hr, min, sec);
     uptime_initialized = 1;
@@ -20,9 +20,9 @@ unsigned int cmd_elapsed_uptime_seconds(void)
         cmd_uptime_init();
     }
 
-    unsigned char sec = bcdtb(rtc_read(0x00));
-    unsigned char min = bcdtb(rtc_read(0x02));
-    unsigned char hr = bcdtb(rtc_read(0x04));
+    unsigned char sec = bcd2dec(rtc_read(0x00));
+    unsigned char min = bcd2dec(rtc_read(0x02));
+    unsigned char hr = bcd2dec(rtc_read(0x04));
     unsigned int now_seconds = rtcts(hr, min, sec);
 
     if (now_seconds < boot_seconds)

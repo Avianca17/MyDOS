@@ -83,7 +83,7 @@ static uint16_t checksum16(const uint8_t *data, uint16_t length)
 
 static unsigned int elapsed_seconds(unsigned int start)
 {
-    unsigned int now = bcdtb(rtc_read(0x00));
+    unsigned int now = bcd2dec(rtc_read(0x00));
     if (now >= start)
     {
         return now - start;
@@ -298,7 +298,7 @@ int net_ping(uint32_t address, uint16_t sequence,
         return NET_ERR_INVALID;
     }
 
-    unsigned int start = bcdtb(rtc_read(0x00));
+    unsigned int start = bcd2dec(rtc_read(0x00));
     for (;;)
     {
         int length = net_receive(ping_receive, sizeof(ping_receive));
